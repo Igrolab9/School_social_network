@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-
+from django.conf import settings  # <--- ДОБАВИТЬ ЭТУ СТРОКУ
 
 class CustomUser(AbstractUser):
     """Кастомная модель пользователя школьной соцсети."""
@@ -50,3 +50,55 @@ class CustomUser(AbstractUser):
 
     def __str__(self):
         return f"{self.get_full_name() or self.username} ({self.get_role_display()})"
+
+import secrets
+import string
+
+class InviteCode(models.Model):
+    """Инвайт-код для регистрации в конкретном классе."""
+
+    code = models.CharField(
+        max_length=32,
+        unique=True,
+        blank=True,  # <--- ДОБАВИЛИ ЭТО (разрешаем пустое в формах)
+        verbose_name='Код приглашения'
+    )
+    community = models.ForeignKey(
+        'communities.Community',
+        on_delete=models.CASCADE,
+        related_name='invite_codes',
+        verbose_name='Класс (Группа)'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='created_invites',
+        verbose_name='Кем создан (Кл.рук)'
+    )
+    role_to_assign = models.CharField(
+        max_length=20,
+        choices=[('student', 'Ученик'), ('parent', 'Родитель')],
+        default='student',
+        verbose_name='Роль для нового пользователя'
+    )
+    is_active = models.BooleanField(default=True, verbose_name='Активен')
+    created_at = models.DateTimeField(auto_now_add=True)
+    valid_until = models.DateTimeField(null=True, blank=True, verbose_name='Действителен до')
+
+    class Meta:
+        verbose_name = 'Инвайт-код'
+        verbose_name_plural = 'Инвайт-коды'
+
+    def __str__(self):
+        return f"{self.code} -> {self.community.name}"
+
+    @staticmethod
+    def generate_code():
+        """Генерация безопасного случайного кода."""
+        characters = string.ascii_letters + string.digits
+        return ''.join(secrets.choice(characters) for _ in range(16))
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = self.generate_code()
+        super().save(*args, **kwargs)
