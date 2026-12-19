@@ -1,3 +1,7 @@
 from django.contrib import admin
+from .models import NewsPost
 
-# Register your models here.
+@admin.register(NewsPost)
+class NewsPostAdmin(admin.ModelAdmin):
+    list_display = ('title', 'category', 'author', 'is_pinned', 'created_at')
+    list_filter = ('category', 'is_pinned')

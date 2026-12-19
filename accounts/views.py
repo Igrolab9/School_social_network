@@ -25,7 +25,7 @@ class RegisterView(View):
                 )
                 messages.success(request, f'Успешная регистрация! Вы добавлены в класс.')
                 # TODO: Здесь потом сделаем редирект на логин
-                return redirect('admin:index')  # Временно редиректим в админку
+                return redirect('home')  # Временно редиректим в админку
             except ValueError as e:
                 messages.error(request, str(e))
 
