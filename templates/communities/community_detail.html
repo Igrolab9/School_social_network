@@ -62,30 +62,71 @@
 <!-- Список постов -->
 {% if posts %}
     {% for post in posts %}
-        <div style="background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                <div style="width: 40px; height: 40px; background: #0056b3; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
-                    {{ post.author.username|first|upper }}
-                </div>
-                <div>
-                    <strong>{{ post.author.get_full_name|default:post.author.username }}</strong>
-                    <div style="font-size: 0.8em; color: #888;">{{ post.created_at|date:"d.m.Y H:i" }}</div>
-                </div>
+    <div style="background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+        <!-- Шапка поста -->
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <div style="width: 40px; height: 40px; background: #0056b3; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                {{ post.author.username|first|upper }}
             </div>
-
-            <div style="margin-bottom: 10px; line-height: 1.5;">
-                {{ post.content|linebreaksbr }}
-            </div>
-
-            {% if post.image %}
-                <img src="{{ post.image.url }}" style="width: 100%; border-radius: 4px; margin-top: 10px;">
-            {% endif %}
-
-            <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee; color: #0056b3; cursor: pointer; font-size: 0.9em;">
-                💬 Комментировать
+            <div>
+                <strong>{{ post.author.get_full_name|default:post.author.username }}</strong>
+                <div style="font-size: 0.8em; color: #888;">{{ post.created_at|date:"d.m.Y H:i" }}</div>
             </div>
         </div>
-    {% endfor %}
+
+        <!-- Контент -->
+        <div style="margin-bottom: 10px; line-height: 1.5;">{{ post.content|linebreaksbr }}</div>
+        {% if post.image %}
+            <img src="{{ post.image.url }}" style="width: 100%; border-radius: 4px; margin-top: 10px;">
+        {% endif %}
+
+        <!-- Панель действий (Лайк + Комментарии) -->
+        <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee; display: flex; gap: 20px; align-items: center;">
+
+            <!-- Кнопка Лайка -->
+            <form method="post" action="{% url 'toggle_like' pk=community.id post_id=post.id %}" style="display: inline;">
+                {% csrf_token %}
+                {% with is_liked=post.likes.all|length %}
+                    <!-- Простая проверка: если юзер в списке лайкнувших (для точности лучше передавать флаг из view, но так проще для старта) -->
+                    <!-- Для точной проверки в шаблоне нужен кастомный тег или передача данных из View.
+                         Сейчас сделаем универсальную кнопку, а цвет изменим потом -->
+                    <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1.1em; color: #555; display: flex; align-items: center; gap: 5px;">
+                        ❤️ {{ post.likes.count }}
+                    </button>
+                {% endwith %}
+            </form>
+
+            <!-- Счетчик комментариев -->
+            <div style="color: #555; font-size: 1.1em; cursor: pointer;" onclick="document.getElementById('comment-form-{{ post.id }}').scrollIntoView();">
+                💬 {{ post.comments.count }}
+            </div>
+        </div>
+
+        <!-- Блок комментариев -->
+        <div style="margin-top: 15px; background: #f9f9f9; padding: 10px; border-radius: 4px;">
+            <!-- Список комментариев -->
+            {% for comment in post.comments.all %}
+                <div style="margin-bottom: 8px; font-size: 0.9em; border-bottom: 1px solid #eee; padding-bottom: 4px;">
+                    <strong style="color: #0056b3;">{{ comment.author.username }}</strong>:
+                    {{ comment.content }}
+                    <span style="color: #aaa; font-size: 0.8em; margin-left: 5px;">{{ comment.created_at|date:"H:i" }}</span>
+                </div>
+            {% empty %}
+                <div style="color: #aaa; font-size: 0.85em; margin-bottom: 8px;">Нет комментариев.</div>
+            {% endfor %}
+
+            <!-- Форма отправки (только для участников) -->
+            {% if is_member %}
+                <form method="post" action="{% url 'add_comment' pk=community.id post_id=post.id %}" id="comment-form-{{ post.id }}" style="display: flex; gap: 10px; margin-top: 10px;">
+                    {% csrf_token %}
+                    <input type="text" name="content" placeholder="Написать комментарий..." required
+                           style="flex-grow: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <button type="submit" style="padding: 8px 15px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">➤</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
 {% else %}
     <div style="text-align: center; padding: 40px; color: #888; background: white; border-radius: 8px;">
         В этом классе пока нет постов. Будьте первым!

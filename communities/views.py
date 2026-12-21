@@ -1,8 +1,10 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views import View
 from django.contrib import messages
-from .models import Community, Post, Membership
+from .models import Community, Post, Membership, Like
 from .forms import PostForm
+from django.http import JsonResponse # Для лайков без перезагрузки (опционально, пока сделаем с перезагрузкой)
+from .forms import PostForm, CommentForm
 
 
 class CommunityDetailView(View):
@@ -81,3 +83,46 @@ class CommunityDetailView(View):
             'user_role_in_group': membership.role_in_community if membership else None
         }
         return render(request, 'communities/community_detail.html', context)
+
+
+class AddCommentView(View):
+    """Добавление комментария."""
+
+    def post(self, request, pk, post_id):
+        post = get_object_or_404(Post, id=post_id, community_id=pk)
+        form = CommentForm(request.POST)
+
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.author = request.user
+            try:
+                comment.save()
+                messages.success(request, "Комментарий добавлен!")
+            except Exception as e:
+                messages.error(request, f"Ошибка: {e}")
+        else:
+            messages.error(request, "Текст комментария не должен быть пустым.")
+
+        return redirect('community_detail', pk=pk)
+
+
+class ToggleLikeView(View):
+    """Поставить или убрать лайк."""
+
+    def post(self, request, pk, post_id):
+        post = get_object_or_404(Post, id=post_id, community_id=pk)
+
+        # Проверяем, есть ли уже лайк
+        like, created = Like.objects.get_or_create(post=post, user=request.user)
+
+        if not created:
+            # Если лайк уже был (created=False), значит удаляем его
+            like.delete()
+            liked = False
+        else:
+            liked = True
+
+        # Для простоты сейчас просто перезагрузим страницу.
+        # Позже можно сделать AJAX, чтобы не моргало.
+        return redirect('community_detail', pk=pk)
