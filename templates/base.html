@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Наша Девятка{% endblock %}</title>
+    <style>
+        /* Базовые стили (будут заменены после конкурса) */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f0f2f5; color: #333; }
+
+        /* Шапка */
+        header { background-color: #0056b3; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 24px; }
+        .user-panel a { color: white; text-decoration: none; margin-left: 15px; font-weight: bold; }
+        .btn-login { border: 1px solid white; padding: 5px 10px; border-radius: 4px; }
+        .btn-reg { background: #28a745; padding: 5px 10px; border-radius: 4px; border: none; }
+
+        /* Навигация (появится только у авторизованных) */
+        nav { background: #fff; padding: 10px 20px; border-bottom: 1px solid #ddd; display: flex; gap: 20px; }
+        nav a { text-decoration: none; color: #0056b3; font-weight: 500; }
+        nav a:hover { text-decoration: underline; }
+
+        /* Основной контейнер */
+        .container { max-width: 900px; margin: 20px auto; padding: 0 15px; }
+
+        /* Сообщения (успех/ошибка) */
+        .messages { margin-bottom: 20px; }
+        .alert { padding: 10px; margin-bottom: 10px; border-radius: 4px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* Футер */
+        footer { text-align: center; padding: 20px; color: #888; font-size: 0.9em; margin-top: 40px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Школа №9 "Наша Девятка"</h1>
+    <div class="user-panel">
+        {% if user.is_authenticated %}
+            <span>Привет, {{ user.username }}!</span>
+            <a href="{% url 'logout' %}">Выйти</a>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn-login">Войти</a>
+            <a href="{% url 'register' %}" class="btn-reg">Регистрация</a>
+        {% endif %}
+    </div>
+</header>
+
+{% if user.is_authenticated %}
+<nav>
+    <a href="{% url 'home' %}">🏠 Главная</a>
+    <a href="{% url 'community_detail' pk=1 %}">🏫 Мой класс</a>
+    <a href="#">✉️ Сообщения</a> <!-- Ссылку сделаем позже -->
+    <a href="#">👤 Профиль</a>   <!-- Ссылку сделаем позже -->
+
+    {% if user.role == 'admin' or user.role == 'moderator' %}
+        <a href="/admin/" style="color: red;">⚙️ Админка</a>
+    {% endif %}
+</nav>
+{% endif %}
+
+<div class="container">
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}
+    <!-- Сюда будет вставляться контент других страниц -->
+    {% endblock %}
+</div>
+
+<footer>
+    &copy; 2026 Школа №9. Платформа разработана кружком "Игролаб 9".
+</footer>
+
+</body>
+</html>

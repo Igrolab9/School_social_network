@@ -1,47 +1,29 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Наша Девятка - Главная</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f4f4f4; }
-        header { background: #0056b3; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-        .news-card { background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .news-date { color: #888; font-size: 0.9em; }
-        .btn { background: #28a745; color: white; padding: 8px 15px; text-decoration: none; border-radius: 4px; }
-    </style>
-</head>
-<body>
+{% extends "base.html" %}
 
-<header>
-    <h1>Школа №9 "Наша Девятка"</h1>
-    <div>
-        {% if user.is_authenticated %}
-            <span>Привет, {{ user.username }}!</span>
-            <a href="/admin/" style="color: white; margin-left: 15px;">Выйти</a>
-        {% else %}
-            <a href="/register/" class="btn">Регистрация</a>
-        {% endif %}
-    </div>
-</header>
+{% block title %}Главная - Наша Девятка{% endblock %}
 
-<h2>📢 Школьная лента новостей</h2>
+{% block content %}
+    <h2>📢 Школьная лента новостей</h2>
 
-{% if news_list %}
-    {% for news in news_list %}
-    <div class="news-card">
-        {% if news.image %}
-            <img src="{{ news.image.url }}" alt="{{ news.title }}"
-                 style="width:100%; max-height:300px; object-fit:cover; border-radius:8px; margin-bottom:15px;">
-        {% endif %}
-        <h3>{{ news.title }}</h3>
-        <p class="news-date">{{ news.created_at|date:"d.m.Y H:i" }} | {{ news.get_category_display }}</p>
-        <p>{{ news.content }}</p>
-    </div>
-    {% endfor %}
-{% else %}
-    <p style="text-align: center; color: #666;">Новостей пока нет. Администратор скоро что-нибудь напишет!</p>
-{% endif %}
-
-</body>
-</html>
+    {% if news_list %}
+        {% for news in news_list %}
+            <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                {% if news.image %}
+                    <img src="{{ news.image.url }}" alt="{{ news.title }}"
+                         style="width:100%; max-height:400px; object-fit:cover; border-radius:4px; margin-bottom:15px;">
+                {% endif %}
+                <h3 style="margin-top: 0;">{{ news.title }}</h3>
+                <div style="color: #666; font-size: 0.9em; margin-bottom: 10px;">
+                    📅 {{ news.created_at|date:"d.m.Y H:i" }} |
+                    🏷️ {{ news.get_category_display }} |
+                    👤 {{ news.author.username }}
+                </div>
+                <p>{{ news.content|linebreaksbr }}</p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div style="text-align: center; padding: 40px; color: #888;">
+            Новостей пока нет. Следите за обновлениями!
+        </div>
+    {% endif %}
+{% endblock %}

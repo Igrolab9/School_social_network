@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}{{ community.name }} - Наша Девятка{% endblock %}
+
+{% block content %}
+<div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px;">
+    {% if community.avatar %}
+        <img src="{{ community.avatar.url }}" alt="Avatar" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+    {% else %}
+        <div style="width: 100px; height: 100px; background: #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2em;">🏫</div>
+    {% endif %}
+
+    <div>
+        <h1 style="margin: 0;">{{ community.name }}</h1>
+        <p style="color: #666; margin: 5px 0;">{{ community.description }}</p>
+        {% if is_member %}
+            <span style="background: #e6f7ff; color: #0056b3; padding: 4px 8px; border-radius: 4px; font-size: 0.8em;">Вы участник ({{ user_role_in_group }})</span>
+        {% else %}
+            <span style="background: #fff3cd; color: #856404; padding: 4px 8px; border-radius: 4px; font-size: 0.8em;">Вы не в этом классе</span>
+        {% endif %}
+    </div>
+</div>
+
+<h3>📝 Лента класса</h3>
+
+<!-- Блок создания поста -->
+{% if is_member and user_role_in_group != 'parent' %}
+    <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+
+        <!-- ОТЛАДКА: Вывод ошибок формы -->
+        {% if form.errors %}
+            <div style="background: #ffebee; color: #c62828; padding: 10px; margin-bottom: 10px; border: 1px solid #ffcdd2; border-radius: 4px;">
+                <strong>Ошибка в форме:</strong>
+                {{ form.errors }}
+            </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Поле текста -->
+            <div style="margin-bottom: 10px;">
+                {{ form.content }}
+            </div>
+
+            <!-- Поле картинки -->
+            <div style="margin-top: 10px;">
+                {{ form.image }}
+            </div>
+
+            <div style="margin-top: 10px; text-align: right;">
+                <button type="submit" style="padding: 8px 20px; background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer;">Опубликовать</button>
+            </div>
+        </form>
+    </div>
+{% elif is_member and user_role_in_group == 'parent' %}
+    <div style="background: #fff3cd; padding: 10px; border-radius: 4px; margin-bottom: 20px; color: #856404; font-size: 0.9em;">
+        ℹ️ Родители могут только комментировать посты.
+    </div>
+{% endif %}
+
+<!-- Список постов -->
+{% if posts %}
+    {% for post in posts %}
+        <div style="background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <div style="width: 40px; height: 40px; background: #0056b3; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                    {{ post.author.username|first|upper }}
+                </div>
+                <div>
+                    <strong>{{ post.author.get_full_name|default:post.author.username }}</strong>
+                    <div style="font-size: 0.8em; color: #888;">{{ post.created_at|date:"d.m.Y H:i" }}</div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px; line-height: 1.5;">
+                {{ post.content|linebreaksbr }}
+            </div>
+
+            {% if post.image %}
+                <img src="{{ post.image.url }}" style="width: 100%; border-radius: 4px; margin-top: 10px;">
+            {% endif %}
+
+            <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee; color: #0056b3; cursor: pointer; font-size: 0.9em;">
+                💬 Комментировать
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div style="text-align: center; padding: 40px; color: #888; background: white; border-radius: 8px;">
+        В этом классе пока нет постов. Будьте первым!
+    </div>
+{% endif %}
+
+{% endblock %}

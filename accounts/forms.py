@@ -33,3 +33,14 @@ class RegisterForm(forms.Form):
             raise forms.ValidationError("Пароли не совпадают!")
 
         return cleaned_data
+
+class LoginForm(forms.Form):
+    """Форма входа в систему."""
+    username = forms.CharField(
+        label='Логин',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ваш логин'})
+    )
+    password = forms.CharField(
+        label='Пароль',
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Ваш пароль'})
+    )
