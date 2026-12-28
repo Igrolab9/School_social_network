@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Чат с {{ other_user.username }} - Наша Девятка{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; height: 80vh; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden;">
+
+    <!-- Шапка чата -->
+    <div style="padding: 15px; border-bottom: 1px solid #eee; background: #f9f9f9; display: flex; align-items: center; gap: 10px;">
+        <a href="{% url 'inbox' %}" style="text-decoration: none; color: #0056b3; font-weight: bold;">← Назад</a>
+        <div style="font-weight: bold; font-size: 1.1em; color: #333;">
+            {{ other_user.get_full_name|default:other_user.username }}
+        </div>
+    </div>
+
+    <!-- Список сообщений -->
+    <div style="flex-grow: 1; padding: 20px; overflow-y: auto; background: #f0f2f5; display: flex; flex-direction: column; gap: 10px;" id="messageArea">
+        {% for msg in messages_list %}
+            {% if msg.sender == request.user %}
+                <!-- Мое сообщение (справа) -->
+                <div style="align-self: flex-end; background: #0056b3; color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; max-width: 70%; word-wrap: break-word;">
+                    {{ msg.content }}
+                    <div style="font-size: 0.7em; opacity: 0.8; margin-top: 5px; text-align: right;">{{ msg.created_at|date:"H:i" }}</div>
+                </div>
+            {% else %}
+                <!-- Сообщение собеседника (слева) -->
+                <div style="align-self: flex-start; background: white; color: #333; padding: 10px 15px; border-radius: 15px 15px 15px 0; max-width: 70%; box-shadow: 0 1px 2px rgba(0,0,0,0.1); word-wrap: break-word;">
+                    {{ msg.content }}
+                    <div style="font-size: 0.7em; color: #888; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
+                </div>
+            {% endif %}
+        {% empty %}
+            <div style="text-align: center; color: #888; margin-top: 20px;">Начните диалог первым!</div>
+        {% endfor %}
+    </div>
+
+    <!-- Форма отправки -->
+    <div style="padding: 15px; border-top: 1px solid #eee; background: white;">
+        <form method="post" style="display: flex; gap: 10px;">
+            {% csrf_token %}
+            <input type="text" name="content" placeholder="Напишите сообщение..." required autocomplete="off"
+                   style="flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; outline: none; focus: border-color #0056b3;">
+            <button type="submit" style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">➤</button>
+        </form>
+    </div>
+</div>
+
+<!-- Скрипт для автопрокрутки вниз -->
+<script>
+    var messageArea = document.getElementById("messageArea");
+    messageArea.scrollTop = messageArea.scrollHeight;
+</script>
+{% endblock %}

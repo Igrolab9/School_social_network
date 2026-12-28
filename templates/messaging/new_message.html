@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Новое сообщение - Наша Девятка{% endblock %}
+
+{% block content %}
+<h2>✉️ Новое сообщение</h2>
+
+<div style="display: flex; gap: 20px; flex-wrap: wrap;">
+
+    <!-- Левая колонка: Выбор получателя и форма -->
+    <div style="flex: 1; min-width: 300px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3 style="margin-top: 0;">Кому:</h3>
+
+        <form method="post" id="messageForm">
+            {% csrf_token %}
+
+            <!-- Одноклассники -->
+            <div style="margin-bottom: 20px;">
+                <h4 style="color: #666; font-size: 0.9em; text-transform: uppercase; margin-bottom: 10px;">Мои одноклассники</h4>
+                <div style="max-height: 200px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px;">
+                    {% for user in classmates %}
+                        <label style="display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #f9f9f9; cursor: pointer; transition: background 0.2s;">
+                            <input type="radio" name="recipient_id" value="{{ user.id }}" required style="margin-right: 10px;">
+                            <span>{{ user.get_full_name|default:user.username }}</span>
+                        </label>
+                    {% empty %}
+                        <div style="padding: 10px; color: #888; font-style: italic;">Нет одноклассников для переписки.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Педагоги -->
+            <div style="margin-bottom: 20px;">
+                <h4 style="color: #666; font-size: 0.9em; text-transform: uppercase; margin-bottom: 10px;">Педагоги</h4>
+                <div style="max-height: 200px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px;">
+                    {% for user in teachers %}
+                        <label style="display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #f9f9f9; cursor: pointer; transition: background 0.2s;">
+                            <input type="radio" name="recipient_id" value="{{ user.id }}" required style="margin-right: 10px;">
+                            <span>{{ user.get_full_name|default:user.username }} (Учитель)</span>
+                        </label>
+                    {% empty %}
+                        <div style="padding: 10px; color: #888; font-style: italic;">Нет доступных педагогов.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Текст сообщения -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Текст сообщения:</label>
+                <textarea name="content" rows="4" required placeholder="Напишите сообщение..."
+                          style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit" style="width: 100%; padding: 12px; background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold;">Отправить</button>
+        </form>
+    </div>
+
+    <!-- Правая колонка: Подсказка по безопасности -->
+    <div style="flex: 1; min-width: 300px; display: flex; align-items: center; justify-content: center; color: #666; background: #e9ecef; border-radius: 8px; border: 1px dashed #ced4da;">
+        <div style="text-align: center; padding: 20px;">
+            <p style="font-size: 1.1em; margin-bottom: 10px;">🔒 Безопасность</p>
+            <p style="font-size: 0.9em;">
+                Выберите получателя слева и напишите сообщение.<br><br>
+                <small>Сообщения видны только вам, получателю и модераторам школы согласно правилам платформы.</small>
+            </p>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

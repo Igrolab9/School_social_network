@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Сообщения - Наша Девятка{% endblock %}
+
+{% block content %}
+<h2>✉️ Мои сообщения</h2>
+
+<div style="background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+    {% if conversations %}
+        {% for conv in conversations %}
+            <a href="{% url 'chat_room' conv_id=conv.id %}" style="display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #eee; text-decoration: none; color: inherit; transition: background 0.2s;">
+                <!-- Аватарка (заглушка) -->
+                <div style="width: 50px; height: 50px; background: #0056b3; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px;">
+                    {% for user in conv.participants.all %}
+                        {% if user != request.user %}
+                            {{ user.username|first|upper }}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <div style="flex-grow: 1;">
+                    <div style="font-weight: bold; margin-bottom: 4px;">
+                        {% for user in conv.participants.all %}
+                            {% if user != request.user %}
+                                {{ user.get_full_name|default:user.username }}
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div style="color: #666; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {% with last_msg=conv.messages.last %}
+                            {% if last_msg %}
+                                {{ last_msg.content|truncatechars:50 }}
+                            {% else %}
+                                Нет сообщений
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <div style="font-size: 0.8em; color: #999;">
+                    {% if conv.last_message_at %}
+                        {{ conv.last_message_at|date:"H:i" }}
+                    {% endif %}
+                </div>
+            </a>
+        {% endfor %}
+    {% else %}
+        <div style="padding: 40px; text-align: center; color: #888;">
+            У вас пока нет диалогов.
+        </div>
+    {% endif %}
+</div>
+
+<!-- Кнопка написать новое сообщение -->
+<div style="margin-top: 20px; text-align: right;">
+    <a href="{% url 'new_message' %}" style="display: inline-block; padding: 10px 20px; background: #0056b3; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">+ Новое сообщение</a>
+</div>
+{% endblock %}

@@ -4,8 +4,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from accounts.views import RegisterView, LoginView, LogoutView # Обновите импорт
 from news_feed.views import HomeView
-from communities.views import CommunityDetailView # Импорт
 from communities.views import CommunityDetailView, AddCommentView, ToggleLikeView
+from messaging.views import InboxView, NewMessageView, ChatRoomView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -16,6 +16,9 @@ urlpatterns = [
     path('class/<int:pk>/', CommunityDetailView.as_view(), name='community_detail'),
     path('class/<int:pk>/comment/<int:post_id>/', AddCommentView.as_view(), name='add_comment'),
     path('class/<int:pk>/like/<int:post_id>/', ToggleLikeView.as_view(), name='toggle_like'),
+    path('messages/', InboxView.as_view(), name='inbox'),
+    path('messages/new/', NewMessageView.as_view(), name='new_message'),
+    path('messages/chat/<int:conv_id>/', ChatRoomView.as_view(), name='chat_room'),
 ]
 
 # Раздача медиафайлов в режиме DEBUG
