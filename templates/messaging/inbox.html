@@ -18,7 +18,7 @@
                     {% endfor %}
                 </div>
 
-                <div style="flex-grow: 1;">
+                <div style="flex-grow: 1; min-width: 0;">
                     <div style="font-weight: bold; margin-bottom: 4px;">
                         {% for user in conv.participants.all %}
                             {% if user != request.user %}
@@ -29,7 +29,15 @@
                     <div style="color: #666; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {% with last_msg=conv.messages.last %}
                             {% if last_msg %}
-                                {{ last_msg.content|truncatechars:50 }}
+                                {% if last_msg.status == 'blocked' %}
+                                    🚫 Сообщение заблокировано модерацией
+                                {% elif last_msg.content %}
+                                    {{ last_msg.content|truncatechars:50 }}
+                                {% elif last_msg.is_image_attachment %}
+                                    📷 Фотография
+                                {% elif last_msg.has_attachment %}
+                                    📎 {{ last_msg.attachment_original_name|truncatechars:40 }}
+                                {% endif %}
                             {% else %}
                                 Нет сообщений
                             {% endif %}

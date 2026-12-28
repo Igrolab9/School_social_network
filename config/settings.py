@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from decouple import config
+from csp.constants import NONCE
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -50,6 +51,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # Даёт шаблонам {{ CSP_NONCE }} для безопасных inline-скриптов
+                'csp.context_processors.nonce',
             ],
         },
     },
@@ -84,6 +87,32 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# ------------------------------------------------------------------
+# Вложения в личных сообщениях
+# ------------------------------------------------------------------
+# Приватное хранилище ВНЕ MEDIA_ROOT: файлы из папки private_media
+# НЕ раздаются веб-сервером напрямую. Скачать вложение можно только
+# через специальную view, которая проверяет права доступа.
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+
+# Лимиты размера (в байтах). 10 МБ — с запасом для фото со смартфона,
+# но меньше общего лимита запроса DATA_UPLOAD_MAX_MEMORY_SIZE (15 МБ).
+MESSAGE_ATTACHMENT_MAX_IMAGE_SIZE = 10 * 1024 * 1024
+MESSAGE_ATTACHMENT_MAX_FILE_SIZE = 10 * 1024 * 1024
+
+# Белые списки расширений (политика платформы: видео и аудио ЗАПРЕЩЕНЫ).
+# SVG запрещён намеренно: внутри SVG можно спрятать JavaScript (XSS).
+MESSAGE_ALLOWED_IMAGE_EXTENSIONS = ('jpg', 'jpeg', 'png', 'gif', 'webp')
+MESSAGE_ALLOWED_FILE_EXTENSIONS = (
+    'pdf', 'txt', 'csv', 'rtf',
+    'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+    'odt', 'ods', 'odp', 'zip',
+)
+
+# Защита от «пиксельных бомб»: картинка 40 000×40 000 весит килобайты,
+# но при открытии съедает гигабайты памяти. Ограничиваем число пикселей.
+MESSAGE_ATTACHMENT_MAX_PIXELS = 40_000_000  # 40 мегапикселей
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
@@ -100,10 +129,12 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024
 
 # CSP settings (django-csp 4.0+ format)
+# NONCE в script-src разрешает только те inline-скрипты,
+# у которых есть атрибут nonce="{{ CSP_NONCE }}" (защита от XSS).
 CONTENT_SECURITY_POLICY = {
     'DIRECTIVES': {
         'default-src': ("'self'",),
-        'script-src': ("'self'",),
+        'script-src': ("'self'", NONCE),
         'style-src': ("'self'", "'unsafe-inline'"),
         'img-src': ("'self'", "data:"),
     }

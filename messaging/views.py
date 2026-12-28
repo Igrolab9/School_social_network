@@ -1,105 +1,187 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.views import View
-from django.contrib.auth.mixins import LoginRequiredMixin
+import mimetypes
+import os
+
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
+from django.shortcuts import redirect, render
+from django.views import View
+
 from accounts.models import CustomUser
-from communities.models import Membership  # Импорт модели участия
+from .forms import MessageForm
 from .models import Conversation, Message
+from .services import ConversationService, MessageService
 
 
 class InboxView(LoginRequiredMixin, View):
     """Список диалогов (Входящие)."""
 
     def get(self, request):
-        conversations = Conversation.objects.filter(participants=request.user).order_by('-last_message_at')
+        conversations = (
+            Conversation.objects
+            .filter(participants=request.user)
+            .prefetch_related('participants', 'messages')
+            .order_by('-last_message_at')
+        )
         return render(request, 'messaging/inbox.html', {'conversations': conversations})
 
 
 class NewMessageView(LoginRequiredMixin, View):
-    """Страница создания нового сообщения."""
+    """Страница создания нового сообщения (получатель + текст + вложение)."""
 
     def get(self, request):
-        # 1. Педагоги (все учителя школы)
-        teachers = CustomUser.objects.filter(role='teacher')
-
-        # 2. Одноклассники
-        user_community_ids = request.user.memberships.values_list('community_id', flat=True)
-        classmates_ids = Membership.objects.filter(community_id__in=user_community_ids).values_list('user_id',
-                                                                                                    flat=True)
-        classmates = CustomUser.objects.filter(id__in=classmates_ids).exclude(id=request.user.id).distinct()
-
-        context = {
+        teachers, classmates = ConversationService.allowed_recipients(request.user)
+        return render(request, 'messaging/new_message.html', {
             'teachers': teachers,
-            'classmates': classmates
-        }
-        return render(request, 'messaging/new_message.html', context)
+            'classmates': classmates,
+            'form': MessageForm(),
+        })
 
     def post(self, request):
         recipient_id = request.POST.get('recipient_id')
-        content = request.POST.get('content')
-
-        if not recipient_id or not content:
-            messages.error(request, "Выберите получателя и напишите текст.")
+        if not recipient_id:
+            messages.error(request, 'Выберите получателя.')
             return redirect('new_message')
 
-        recipient = get_object_or_404(CustomUser, id=recipient_id)
+        try:
+            recipient = CustomUser.objects.get(id=recipient_id)
+        except (CustomUser.DoesNotExist, ValueError):
+            messages.error(request, 'Получатель не найден.')
+            return redirect('new_message')
 
-        # Ищем существующий диалог
-        existing_conv = None
-        # Проходим по всем диалогам пользователя (можно оптимизировать, но для начала так)
-        for conv in Conversation.objects.filter(participants=request.user):
-            if conv.participants.filter(id=recipient.id).exists():
-                existing_conv = conv
-                break
+        # SECURITY: проверяем на сервере, что этому человеку вообще можно писать
+        # (раньше можно было подставить любой recipient_id вручную).
+        if not ConversationService.can_message(request.user, recipient):
+            messages.error(request, 'Писать можно только одноклассникам и педагогам школы.')
+            return redirect('new_message')
 
-        if existing_conv:
-            conversation = existing_conv
-        else:
-            conversation = Conversation.objects.create()
-            conversation.participants.add(request.user, recipient)
+        form = MessageForm(request.POST, request.FILES)
+        if not form.is_valid():
+            for error in form.non_field_errors():
+                messages.error(request, error)
+            return redirect('new_message')
 
-        # Создаем сообщение
-        Message.objects.create(
-            conversation=conversation,
-            sender=request.user,
-            content=content
-        )
+        try:
+            conversation = ConversationService.find_or_create_dialog(request.user, recipient)
+            MessageService().send_message(
+                sender=request.user,
+                conversation=conversation,
+                text=form.cleaned_data['content'],
+                uploaded_file=form.cleaned_data.get('attachment'),
+                ip_address=request.META.get('REMOTE_ADDR'),
+            )
+        except ValidationError as exc:
+            for error in exc.messages:
+                messages.error(request, error)
+            return redirect('new_message')
 
-        messages.success(request, f"Сообщение для {recipient.username} отправлено!")
+        messages.success(request, f'Сообщение для {recipient.username} отправлено!')
         return redirect('chat_room', conv_id=conversation.id)
 
 
 class ChatRoomView(LoginRequiredMixin, View):
-    """Страница самого диалога (переписка)."""
+    """Страница диалога (переписка) и отправка сообщений в него."""
 
     def get(self, request, conv_id):
-        conversation = get_object_or_404(Conversation, id=conv_id)
-
-        # Безопасность: проверяем, что юзер участвует в этом диалоге
-        if not conversation.participants.filter(id=request.user.id).exists():
-            messages.error(request, "Доступ к этому диалогу запрещен.")
+        try:
+            conversation = ConversationService.get_dialog(request.user, conv_id)
+        except PermissionDenied:
+            messages.error(request, 'Доступ к этому диалогу запрещён.')
             return redirect('inbox')
 
-        messages_list = conversation.messages.all().order_by('created_at')
-
-        # Определяем собеседника (для заголовка)
+        messages_list = conversation.messages.select_related('sender').order_by('created_at')
         other_user = conversation.participants.exclude(id=request.user.id).first()
 
         return render(request, 'messaging/chat_room.html', {
             'conversation': conversation,
             'messages_list': messages_list,
-            'other_user': other_user
+            'other_user': other_user,
+            'form': MessageForm(),
         })
 
     def post(self, request, conv_id):
-        conversation = get_object_or_404(Conversation, id=conv_id)
-        content = request.POST.get('content')
+        # SECURITY: раньше POST вообще не проверял участника диалога —
+        # любой залогиненный мог писать в чужой чат. Теперь проверка есть.
+        try:
+            conversation = ConversationService.get_dialog(request.user, conv_id)
+        except PermissionDenied:
+            messages.error(request, 'Доступ к этому диалогу запрещён.')
+            return redirect('inbox')
 
-        if content:
-            Message.objects.create(
-                conversation=conversation,
-                sender=request.user,
-                content=content
-            )
+        form = MessageForm(request.POST, request.FILES)
+        if form.is_valid():
+            try:
+                MessageService().send_message(
+                    sender=request.user,
+                    conversation=conversation,
+                    text=form.cleaned_data['content'],
+                    uploaded_file=form.cleaned_data.get('attachment'),
+                    ip_address=request.META.get('REMOTE_ADDR'),
+                )
+            except ValidationError as exc:
+                for error in exc.messages:
+                    messages.error(request, error)
+        else:
+            for error in form.non_field_errors():
+                messages.error(request, error)
 
         return redirect('chat_room', conv_id=conv_id)
+
+
+class MessageAttachmentView(LoginRequiredMixin, View):
+    """
+    Единственная дверь к вложениям сообщений.
+
+    Файлы лежат в приватном хранилище (не под /media/), поэтому скачать
+    их можно ТОЛЬКО здесь. Доступ: участники диалога + модераторы/админы
+    (по правилам платформы). Посторонним — 404, чтобы даже существование
+    файла не раскрывать.
+
+    Картинки отдаём inline (они перекодированы и безопасны),
+    документы — строго как скачивание (Content-Disposition: attachment),
+    чтобы браузер ничего не «исполнил».
+    """
+
+    def get(self, request, message_id):
+        message = (
+            Message.objects
+            .select_related('conversation')
+            .filter(id=message_id)
+            .first()
+        )
+        if message is None:
+            raise Http404('Сообщение не найдено.')
+
+        is_participant = message.conversation.participants.filter(id=request.user.id).exists()
+        is_moderator = request.user.role in ('moderator', 'admin') or request.user.is_superuser
+        if not (is_participant or is_moderator):
+            raise Http404('Файл не найден.')
+
+        if not message.attachment or message.status == Message.MessageStatus.BLOCKED:
+            raise Http404('Файл не найден.')
+
+        storage = message.attachment.storage
+        if not storage.exists(message.attachment.name):
+            raise Http404('Файл не найден.')
+
+        # Content-Type определяем по РЕАЛЬНОМУ имени в хранилище (uuid.jpg),
+        # а не по пользовательскому имени файла.
+        content_type, _ = mimetypes.guess_type(message.attachment.name)
+        content_type = content_type or 'application/octet-stream'
+
+        file_handle = storage.open(message.attachment.name, 'rb')
+        if message.attachment_kind == Message.AttachmentKind.IMAGE:
+            response = FileResponse(file_handle, content_type=content_type)
+        else:
+            download_name = message.attachment_original_name or os.path.basename(message.attachment.name)
+            response = FileResponse(
+                file_handle,
+                as_attachment=True,
+                filename=download_name,
+                content_type=content_type,
+            )
+
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response

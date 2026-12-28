@@ -19,13 +19,49 @@
             {% if msg.sender == request.user %}
                 <!-- Мое сообщение (справа) -->
                 <div style="align-self: flex-end; background: #0056b3; color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; max-width: 70%; word-wrap: break-word;">
-                    {{ msg.content }}
+                    {% if msg.status == 'blocked' %}
+                        <em style="opacity: 0.85;">🚫 Сообщение заблокировано модерацией</em>
+                    {% else %}
+                        {% if msg.is_image_attachment %}
+                            <a href="{% url 'message_attachment' message_id=msg.id %}" target="_blank" rel="noopener">
+                                <img src="{% url 'message_attachment' message_id=msg.id %}" alt="Картинка в сообщении"
+                                     style="max-width: 100%; max-height: 260px; border-radius: 10px; display: block;">
+                            </a>
+                        {% elif msg.has_attachment %}
+                            <a href="{% url 'message_attachment' message_id=msg.id %}"
+                               style="display: flex; align-items: center; gap: 8px; color: white; text-decoration: none; background: rgba(255,255,255,0.15); padding: 8px 10px; border-radius: 10px;">
+                                <span style="font-size: 1.4em;">📎</span>
+                                <span style="word-break: break-all;">{{ msg.attachment_original_name }}<br>
+                                    <small style="opacity: 0.8;">{{ msg.attachment_size_display }} · скачать</small>
+                                </span>
+                            </a>
+                        {% endif %}
+                        {% if msg.content %}<div style="{% if msg.has_attachment %}margin-top: 6px;{% endif %}">{{ msg.content }}</div>{% endif %}
+                    {% endif %}
                     <div style="font-size: 0.7em; opacity: 0.8; margin-top: 5px; text-align: right;">{{ msg.created_at|date:"H:i" }}</div>
                 </div>
             {% else %}
                 <!-- Сообщение собеседника (слева) -->
                 <div style="align-self: flex-start; background: white; color: #333; padding: 10px 15px; border-radius: 15px 15px 15px 0; max-width: 70%; box-shadow: 0 1px 2px rgba(0,0,0,0.1); word-wrap: break-word;">
-                    {{ msg.content }}
+                    {% if msg.status == 'blocked' %}
+                        <em style="color: #999;">🚫 Сообщение заблокировано модерацией</em>
+                    {% else %}
+                        {% if msg.is_image_attachment %}
+                            <a href="{% url 'message_attachment' message_id=msg.id %}" target="_blank" rel="noopener">
+                                <img src="{% url 'message_attachment' message_id=msg.id %}" alt="Картинка в сообщении"
+                                     style="max-width: 100%; max-height: 260px; border-radius: 10px; display: block;">
+                            </a>
+                        {% elif msg.has_attachment %}
+                            <a href="{% url 'message_attachment' message_id=msg.id %}"
+                               style="display: flex; align-items: center; gap: 8px; color: #0056b3; text-decoration: none; background: #f0f4f8; padding: 8px 10px; border-radius: 10px;">
+                                <span style="font-size: 1.4em;">📎</span>
+                                <span style="word-break: break-all;">{{ msg.attachment_original_name }}<br>
+                                    <small style="color: #888;">{{ msg.attachment_size_display }} · скачать</small>
+                                </span>
+                            </a>
+                        {% endif %}
+                        {% if msg.content %}<div style="{% if msg.has_attachment %}margin-top: 6px;{% endif %}">{{ msg.content }}</div>{% endif %}
+                    {% endif %}
                     <div style="font-size: 0.7em; color: #888; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
                 </div>
             {% endif %}
@@ -34,20 +70,70 @@
         {% endfor %}
     </div>
 
-    <!-- Форма отправки -->
+    <!-- Форма отправки: текст + вложение -->
     <div style="padding: 15px; border-top: 1px solid #eee; background: white;">
-        <form method="post" style="display: flex; gap: 10px;">
+        <form method="post" enctype="multipart/form-data" id="chatForm" style="display: flex; flex-direction: column; gap: 8px;">
             {% csrf_token %}
-            <input type="text" name="content" placeholder="Напишите сообщение..." required autocomplete="off"
-                   style="flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; outline: none; focus: border-color #0056b3;">
-            <button type="submit" style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">➤</button>
+
+            <!-- Выбранный файл (появляется после выбора) -->
+            <div id="filePreview" style="display: none; align-items: center; gap: 8px; background: #f0f4f8; border: 1px solid #d5e0ec; border-radius: 10px; padding: 6px 10px; font-size: 0.9em; color: #333;">
+                <span>📎</span>
+                <span id="fileName" style="word-break: break-all;"></span>
+                <button type="button" id="fileClear" title="Убрать файл"
+                        style="margin-left: auto; border: none; background: none; color: #c00; cursor: pointer; font-size: 1.1em;">✕</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <!-- Скрепка: красивый ярлык вместо стандартного input -->
+                <label for="attachmentInput" title="Прикрепить фото или файл"
+                       style="cursor: pointer; font-size: 1.5em; padding: 4px 8px; border-radius: 50%; background: #f0f2f5;">📎</label>
+                <input type="file" name="attachment" id="attachmentInput" style="display: none;"
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.zip">
+
+                <input type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off" maxlength="4000"
+                       style="flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; outline: none;">
+                <button type="submit" style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">➤</button>
+            </div>
+
+            <div style="font-size: 0.75em; color: #999;">
+                Фото и документы до 10 МБ. Видео и аудио запрещены правилами школы. Все файлы проверяются автоматически.
+            </div>
         </form>
     </div>
 </div>
 
-<!-- Скрипт для автопрокрутки вниз -->
-<script>
+<!-- nonce обязателен: CSP пропускает только подписанные скрипты (защита от XSS) -->
+<script nonce="{{ CSP_NONCE }}">
+    // Автопрокрутка вниз
     var messageArea = document.getElementById("messageArea");
     messageArea.scrollTop = messageArea.scrollHeight;
+
+    // Показываем имя выбранного файла и даём его убрать
+    var attachmentInput = document.getElementById("attachmentInput");
+    var filePreview = document.getElementById("filePreview");
+    var fileName = document.getElementById("fileName");
+    var fileClear = document.getElementById("fileClear");
+
+    attachmentInput.addEventListener("change", function () {
+        if (attachmentInput.files.length > 0) {
+            fileName.textContent = attachmentInput.files[0].name;
+            filePreview.style.display = "flex";
+        } else {
+            filePreview.style.display = "none";
+        }
+    });
+    fileClear.addEventListener("click", function () {
+        attachmentInput.value = "";
+        filePreview.style.display = "none";
+    });
+
+    // Не отправляем совсем пустую форму
+    document.getElementById("chatForm").addEventListener("submit", function (event) {
+        var text = this.querySelector('input[name="content"]').value.trim();
+        if (!text && attachmentInput.files.length === 0) {
+            event.preventDefault();
+            alert("Напишите текст или прикрепите файл.");
+        }
+    });
 </script>
 {% endblock %}

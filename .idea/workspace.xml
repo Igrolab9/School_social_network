@@ -5,13 +5,20 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7548fa11-5729-489e-b264-1bfde3e8b118" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/templates/messaging/chat_room.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/templates/messaging/inbox.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/templates/messaging/new_message.html" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/content_moderation/validators.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/messaging/forms.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/messaging/migrations/0002_message_attachment_kind_and_more.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/messaging/services.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/config/settings.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/config/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/config/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/messaging/models.py" beforeDir="false" afterPath="$PROJECT_DIR$/messaging/models.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/messaging/tests.py" beforeDir="false" afterPath="$PROJECT_DIR$/messaging/tests.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/messaging/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/messaging/views.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/base.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/base.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/messaging/chat_room.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/messaging/chat_room.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/messaging/inbox.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/messaging/inbox.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/messaging/new_message.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/messaging/new_message.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

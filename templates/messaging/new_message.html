@@ -11,7 +11,7 @@
     <div style="flex: 1; min-width: 300px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
         <h3 style="margin-top: 0;">Кому:</h3>
 
-        <form method="post" id="messageForm">
+        <form method="post" id="messageForm" enctype="multipart/form-data">
             {% csrf_token %}
 
             <!-- Одноклассники -->
@@ -47,8 +47,19 @@
             <!-- Текст сообщения -->
             <div style="margin-bottom: 15px;">
                 <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Текст сообщения:</label>
-                <textarea name="content" rows="4" required placeholder="Напишите сообщение..."
+                <textarea name="content" rows="4" maxlength="4000" placeholder="Напишите сообщение... (можно оставить пустым, если отправляете только файл)"
                           style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; resize: vertical;"></textarea>
+            </div>
+
+            <!-- Вложение -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">📎 Прикрепить фото или файл:</label>
+                <input type="file" name="attachment"
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.zip"
+                       style="width: 100%; padding: 8px; border: 1px dashed #bbb; border-radius: 4px; box-sizing: border-box; background: #fafbfc;">
+                <div style="font-size: 0.8em; color: #999; margin-top: 5px;">
+                    Картинки: jpg, png, gif, webp · Документы: pdf, doc(x), xls(x), ppt(x), txt, zip и др. · До 10 МБ.
+                </div>
             </div>
 
             <button type="submit" style="width: 100%; padding: 12px; background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold;">Отправить</button>
@@ -61,7 +72,11 @@
             <p style="font-size: 1.1em; margin-bottom: 10px;">🔒 Безопасность</p>
             <p style="font-size: 0.9em;">
                 Выберите получателя слева и напишите сообщение.<br><br>
-                <small>Сообщения видны только вам, получателю и модераторам школы согласно правилам платформы.</small>
+                Можно прикрепить фото или документ — файл проверит автоматический фильтр:
+                исполняемые файлы, видео и аудио запрещены, из фотографий удаляются
+                скрытые данные о месте съёмки.<br><br>
+                <small>Сообщения и вложения видны только вам, получателю и модераторам школы
+                согласно правилам платформы.</small>
             </p>
         </div>
     </div>
