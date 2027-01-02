@@ -13,10 +13,34 @@
                 <span class="nav-text">Моя страница</span>
             </a>
 
-            <!-- Мои новости = Главная лента -->
             <a href="{% url 'home' %}" class="nav-item">
                 <span class="nav-icon">📰</span>
                 <span class="nav-text">Мои новости</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">👥</span>
+                <span class="nav-text">Мои друзья</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">🏫</span>
+                <span class="nav-text">Мои группы</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">📷</span>
+                <span class="nav-text">Мои фото</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">🐾</span>
+                <span class="nav-text">Мои питомцы</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">🎮</span>
+                <span class="nav-text">Мои игры</span>
             </a>
 
             <a href="{% url 'inbox' %}" class="nav-item">
@@ -45,7 +69,7 @@
                 <span class="nav-text">Сообщить о проблеме</span>
             </a>
 
-            <!-- Админка только для админов/модераторов внизу -->
+            <!-- Админка только для админов/модераторов -->
             {% if user.role == 'admin' or user.role == 'moderator' %}
             <div style="margin-top: auto; border-top: 1px solid #eee; padding-top: 10px;">
                 <a href="/admin/" class="nav-item" style="color: #c62828;">
@@ -61,7 +85,7 @@
     <main class="profile-main">
         <div class="profile-photo-section">
             {% if profile_user.avatar %}
-                <img src="{{ profile_user.avatar.url }}" alt="Аватар" class="profile-avatar">
+                <img src="{{ profile_user.avatar.url }}" alt="Фото" class="profile-avatar">
             {% else %}
                 <div class="profile-avatar-placeholder">
                     <span>{{ profile_user.first_name|first|upper }}{{ profile_user.last_name|first|upper }}</span>
