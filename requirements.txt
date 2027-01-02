@@ -2,3 +2,4 @@ Django>=5.2,<6.0
 python-decouple>=3.8
 django-csp>=4.0
 Pillow>=10.0
+pymorphy3>=2.0

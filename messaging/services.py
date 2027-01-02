@@ -1,3 +1,4 @@
+# messaging/services.py
 """
 Бизнес-логика сообщений (SOLID, принцип S).
 
@@ -16,6 +17,8 @@ from content_moderation.validators import (
     AttachmentValidationService,
     safe_original_name,
 )
+from content_moderation.moderators.base import BaseTextModerator, ModerationStatus
+from content_moderation.moderators.dictionary import DictionaryModerator
 from .models import Conversation, Message
 
 
@@ -84,39 +87,70 @@ class ConversationService:
 
 class MessageService:
     """
-    Отправка сообщений с фильтрацией вложений.
+    Отправка сообщений с фильтрацией текста и вложений.
 
     Принцип D (Dependency Inversion): сервис зависит от абстракции —
-    любого объекта с методом validate(file) -> CleanedAttachment.
-    По умолчанию это AttachmentValidationService из content_moderation,
-    но в тестах или будущем коде можно подменить другую реализацию.
+    любого объекта с методом validate(file) -> CleanedAttachment
+    и check(text) -> ModerationResult.
     """
 
     MAX_TEXT_LENGTH = 4000
 
-    def __init__(self, attachment_validator=None):
+    def __init__(self, attachment_validator=None, text_moderator: BaseTextModerator = None):
         self.attachment_validator = attachment_validator or AttachmentValidationService()
+        # По умолчанию используем словарный фильтр, но можно подменить на ML
+        self.text_moderator = text_moderator or DictionaryModerator()
 
-    def send_message(self, *, sender, conversation, text='', uploaded_file=None,
-                     ip_address=None):
+    def send_message(self, *, sender, conversation, text='', uploaded_file=None, ip_address=None):
         """
         Создаёт сообщение. Бросает:
           * PermissionDenied — отправитель не участник диалога;
-          * ValidationError — пустое сообщение, длинный текст или файл
-            не прошёл фильтрацию (отказ пишется в журнал модерации).
+          * ValidationError — пустое сообщение, длинный текст, запрещенные слова
+            или файл не прошёл фильтрацию (отказ пишется в журнал модерации).
         """
         # Защита в глубину: проверяем участника ещё раз, даже если view проверила.
         if not conversation.participants.filter(id=sender.id).exists():
             raise PermissionDenied('Нельзя писать в чужой диалог.')
 
         text = (text or '').strip()
+
+        # === ПРОВЕРКА ДЛИНЫ ТЕКСТА ===
         if len(text) > self.MAX_TEXT_LENGTH:
             raise ValidationError(
                 f'Сообщение слишком длинное (максимум {self.MAX_TEXT_LENGTH} символов).'
             )
+
+        # === ПРОВЕРКА ТЕКСТА НА ЗАПРЕЩЕННЫЕ СЛОВА (п. 4.2-4.5) ===
+        if text:
+            moderation_result = self.text_moderator.check(text)
+
+            if moderation_result.status == ModerationStatus.BLOCK:
+                # Логируем попытку обхода правил (п. 4.5 Служебной записки)
+                ModerationLog.objects.create(
+                    moderator=None,  # автоматическая проверка
+                    action='Сообщение заблокировано автофильтром',
+                    details=(
+                        f'Пользователь {sender.username} (id={sender.id}, роль={sender.role}) '
+                        f'пытался отправить: "{text[:200]}{"..." if len(text) > 200 else ""}"\n'
+                        f'Обнаружены слова: {", ".join(moderation_result.matched_words)}\n'
+                        f'Причина: {moderation_result.reason}'
+                    ),
+                    ip_address=ip_address,
+                )
+                raise ValidationError(
+                    '⚠️ Сообщение содержит запрещенные слова и не может быть отправлено.\n'
+                    'Пожалуйста, переформулируйте текст без оскорблений и нецензурной лексики.'
+                )
+
+            # Если статус REVIEW - сообщение отправляется, но помечается
+            # для ручной проверки (реализуется на следующем этапе с ML-моделью)
+        # ================================================
+
+        # === ПРОВЕРКА НА ПУСТОЕ СООБЩЕНИЕ ===
         if not text and not uploaded_file:
             raise ValidationError('Напишите текст или прикрепите файл.')
 
+        # === ОБРАБОТКА ВЛОЖЕНИЙ (уже реализовано ранее) ===
         cleaned = None
         if uploaded_file:
             try:
@@ -125,6 +159,7 @@ class MessageService:
                 self._log_rejection(sender, uploaded_file, exc, ip_address)
                 raise
 
+        # === СОЗДАНИЕ СООБЩЕНИЯ ===
         message = Message(
             conversation=conversation,
             sender=sender,
@@ -138,18 +173,19 @@ class MessageService:
             message.attachment_kind = cleaned.kind
             message.attachment_size = cleaned.size
         message.save()
+
         return message
 
     @staticmethod
     def _log_rejection(sender, uploaded_file, exc, ip_address):
-        """Все отказы фильтрации — в журнал модерации (требование регламента)."""
+        """Все отказы фильтрации вложений — в журнал модерации (п. 4.5)."""
         ModerationLog.objects.create(
             moderator=None,  # автоматическая проверка, не человек
             action='Вложение отклонено автофильтром',
             details=(
-                f'Пользователь {sender.username} (id={sender.id}) '
-                f'пытался отправить «{safe_original_name(uploaded_file.name)}»: '
-                + ' '.join(exc.messages)
+                    f'Пользователь {sender.username} (id={sender.id}) '
+                    f'пытался отправить «{safe_original_name(uploaded_file.name)}»: '
+                    + ' '.join(exc.messages)
             ),
             ip_address=ip_address,
         )

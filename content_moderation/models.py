@@ -1,101 +1,108 @@
+# content_moderation/models.py
 from django.db import models
+from django.core.validators import MinLengthValidator
 from django.conf import settings
 
 
-class ContentReport(models.Model):
-    """Жалоба на контент (пост, комментарий, сообщение)."""
-
-    class ContentType(models.TextChoices):
-        POST = 'post', 'Пост в группе'
-        COMMENT = 'comment', 'Комментарий'
-        MESSAGE = 'message', 'Личное сообщение'
-        USER = 'user', 'Профиль пользователя'
-
-    class ReportStatus(models.TextChoices):
-        PENDING = 'pending', 'На рассмотрении'
-        RESOLVED = 'resolved', 'Решено (контент оставлен)'
-        REMOVED = 'removed', 'Контент удален'
-        USER_BANNED = 'banned', 'Пользователь заблокирован'
-
-    reporter = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='sent_reports',
-        verbose_name='Кто пожаловался'
-    )
-    content_type = models.CharField(
-        max_length=20,
-        choices=ContentType.choices,
-        verbose_name='Тип контента'
-    )
-    # Храним ID объекта как строку, чтобы не делать сложную GenericForeignKey связь на этом этапе
-    object_id = models.PositiveIntegerField(
-        verbose_name='ID объекта'
-    )
-    reason = models.TextField(
-        verbose_name='Причина жалобы'
-    )
-    status = models.CharField(
-        max_length=20,
-        choices=ReportStatus.choices,
-        default=ReportStatus.PENDING,
-        verbose_name='Статус'
-    )
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name='Дата жалобы'
-    )
-    resolved_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name='Дата решения'
-    )
-    moderator_comment = models.TextField(
-        blank=True,
-        verbose_name='Комментарий модератора'
-    )
-
-    class Meta:
-        verbose_name = 'Жалоба на контент'
-        verbose_name_plural = 'Жалобы на контент'
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"Жалоба #{self.id} от {self.reporter.username} ({self.get_status_display()})"
-
-
 class ModerationLog(models.Model):
-    """Лог действий модераторов (для аудита и безопасности)."""
-
+    """
+    Журнал всех действий модерации (автоматических и ручных).
+    Требование п. 4.5 Служебной записки: фиксировать все блокировки.
+    """
     moderator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='moderation_actions',
-        verbose_name='Модератор'
+        blank=True,
+        verbose_name="Модератор (null = автофильтр)"
     )
     action = models.CharField(
-        max_length=100,
-        verbose_name='Действие'
+        max_length=255,
+        verbose_name="Действие"
     )
     details = models.TextField(
-        blank=True,
-        verbose_name='Подробности'
+        verbose_name="Подробности"
     )
     ip_address = models.GenericIPAddressField(
         null=True,
         blank=True,
-        verbose_name='IP адрес'
+        verbose_name="IP адрес"
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='Дата действия'
+        verbose_name="Дата события"
     )
 
     class Meta:
-        verbose_name = 'Лог модерации'
-        verbose_name_plural = 'Логи модерации'
+        verbose_name = "Журнал модерации"
+        verbose_name_plural = "Журналы модерации"
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.moderator} - {self.action} at {self.created_at}"
+        return f"{self.action} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class BannedWord(models.Model):
+    """
+    Черный список слов для автоматической блокировки.
+    Храним в нижнем регистре для быстрого поиска.
+    """
+    word = models.CharField(
+        max_length=100,
+        unique=True,
+        verbose_name="Запрещенное слово",
+        validators=[MinLengthValidator(2)],
+        db_index=True
+    )
+    added_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Добавил модератор"
+    )
+
+    class Meta:
+        verbose_name = "Запрещенное слово"
+        verbose_name_plural = "Черный список слов"
+        ordering = ['word']
+
+    def __str__(self):
+        return self.word
+
+    def save(self, *args, **kwargs):
+        # Нормализация: всегда храним в lower case без пробелов
+        self.word = self.word.strip().lower()
+        super().save(*args, **kwargs)
+
+
+class AllowedWord(models.Model):
+    """
+    Белый список. Слова, которые могут выглядеть как нарушения,
+    но являются нормой в школьном контексте (термины, названия игр).
+    Имеет приоритет над черным списком.
+    """
+    word = models.CharField(
+        max_length=100,
+        unique=True,
+        verbose_name="Разрешенное слово",
+        db_index=True
+    )
+    category = models.CharField(
+        max_length=50,
+        blank=True,
+        verbose_name="Категория (учеба/игры/прочее)"
+    )
+
+    class Meta:
+        verbose_name = "Разрешенное слово"
+        verbose_name_plural = "Белый список слов"
+        ordering = ['word']
+
+    def __str__(self):
+        return f"{self.word} ({self.category})" if self.category else self.word
+
+    def save(self, *args, **kwargs):
+        self.word = self.word.strip().lower()
+        super().save(*args, **kwargs)
