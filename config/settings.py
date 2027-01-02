@@ -140,3 +140,8 @@ CONTENT_SECURITY_POLICY = {
         'img-src': ("'self'", "data:"),
     }
 }
+
+# Настройки перенаправления для авторизации
+LOGIN_URL = 'login'  # Имя URL из config/urls.py (path('login/', ...))
+LOGIN_REDIRECT_URL = 'my_profile'  # Куда идти после входа
+LOGOUT_REDIRECT_URL = 'home'  # Куда идти после выхода

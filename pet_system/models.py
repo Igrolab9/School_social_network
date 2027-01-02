@@ -98,3 +98,45 @@ class PetState(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.get_mood_display()})"
+
+
+class ClassCleanlinessRating(models.Model):
+    """Рейтинг чистоты классов (п. 6.1)."""
+    community = models.OneToOneField('communities.Community', on_delete=models.CASCADE,
+                                     related_name='cleanliness_rating')
+    score = models.IntegerField(default=100, verbose_name='Очки чистоты')
+    last_checked = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Рейтинг чистоты класса'
+        verbose_name_plural = 'Рейтинги чистоты'
+        ordering = ['-score']
+
+    def __str__(self):
+        return f"{self.community.name}: {self.score} очков"
+
+
+class QuestCode(models.Model):
+    """Коды для квеста Собери радугу (п. 6.2)."""
+    code = models.CharField(max_length=10, unique=True, verbose_name='Код с QR/NFC')
+    location_name = models.CharField(max_length=100, verbose_name='Локация (Музей, Зал...)')
+    reward_points = models.IntegerField(default=10, verbose_name='Награда (очки)')
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'Код квеста'
+        verbose_name_plural = 'Коды квеста'
+
+    def __str__(self):
+        return f"{self.location_name} ({self.code})"
+
+
+class UserQuestProgress(models.Model):
+    """Прогресс ученика в квесте."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quest_progress')
+    quest_code = models.ForeignKey(QuestCode, on_delete=models.CASCADE)
+    scanned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'quest_code')  # Один код один раз
+        verbose_name = 'Прогресс квеста'

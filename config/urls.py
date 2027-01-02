@@ -7,6 +7,7 @@ from accounts.views import RegisterView, LoginView, LogoutView
 from news_feed.views import HomeView
 from communities.views import CommunityDetailView, AddCommentView, ToggleLikeView
 from messaging.views import InboxView, NewMessageView, ChatRoomView, MessageAttachmentView
+from news_feed.views import HomeView, HistoryView, scan_quest_code
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,6 +31,10 @@ urlpatterns = [
     path('messages/attachment/<int:message_id>/', MessageAttachmentView.as_view(), name='message_attachment'),
 
     path('', include('achievements.urls')),
+
+    path('', HomeView.as_view(), name='home'),
+    path('history/', HistoryView.as_view(), name='history'),
+    path('quest/scan/', scan_quest_code, name='scan_quest'),
 ]
 
 # Раздача медиафайлов в режиме DEBUG

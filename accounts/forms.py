@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
-from .models import CustomUser
+from .models import CustomUser, InviteCode
 
 
 class RegisterForm(forms.Form):
@@ -8,28 +8,44 @@ class RegisterForm(forms.Form):
     username = forms.CharField(
         max_length=150,
         label='Логин',
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Придумайте логин'})
+        widget=forms.TextInput(attrs={
+            'class': 'form-input',
+            'placeholder': 'Придумайте логин'
+        })
     )
     password = forms.CharField(
         label='Пароль',
-        widget=forms.PasswordInput(attrs={'class': 'form-input', 'placeholder': 'Придумайте пароль'})
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-input',
+            'placeholder': 'Придумайте пароль'
+        })
     )
     invite_code = forms.CharField(
         max_length=32,
         label='Код приглашения',
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Введите код от классного руководителя'})
+        widget=forms.TextInput(attrs={
+            'class': 'form-input',
+            'placeholder': 'Введите код от классного руководителя'
+        })
     )
 
 
 class LoginForm(AuthenticationForm):
-    """Форма входа."""
+    """Простая форма входа."""
     username = forms.CharField(
         label='Логин',
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Ваш логин'})
+        widget=forms.TextInput(attrs={
+            'class': 'form-input',
+            'placeholder': 'Ваш логин',
+            'autofocus': True
+        })
     )
     password = forms.CharField(
         label='Пароль',
-        widget=forms.PasswordInput(attrs={'class': 'form-input', 'placeholder': 'Ваш пароль'})
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-input',
+            'placeholder': 'Ваш пароль'
+        })
     )
 
 

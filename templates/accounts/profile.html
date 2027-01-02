@@ -12,48 +12,48 @@
                 <span class="nav-icon">👤</span>
                 <span class="nav-text">Моя страница</span>
             </a>
-            <a href="#" class="nav-item">
+
+            <!-- Мои новости = Главная лента -->
+            <a href="{% url 'home' %}" class="nav-item">
                 <span class="nav-icon">📰</span>
                 <span class="nav-text">Мои новости</span>
             </a>
+
             <a href="{% url 'inbox' %}" class="nav-item">
                 <span class="nav-icon">✉️</span>
                 <span class="nav-text">Мои сообщения</span>
-                {% if unread_messages > 0 %}<span class="badge unread">{{ unread_messages }}</span>{% endif %}
+                {% if unread_messages > 0 %}
+                    <span class="badge unread">{{ unread_messages }}</span>
+                {% endif %}
             </a>
 
-            <!-- НОВОЕ: Достижения -->
             <a href="{% url 'my_achievements' %}" class="nav-item">
                 <span class="nav-icon">🏆</span>
                 <span class="nav-text">Достижения</span>
-                {% if achievements_count > 0 %}<span class="badge">{{ achievements_count }}</span>{% endif %}
+                {% if achievements_count > 0 %}
+                    <span class="badge">{{ achievements_count }}</span>
+                {% endif %}
             </a>
 
-            <!-- НОВОЕ: Благодарности -->
             <a href="{% url 'gratitude_wall' %}" class="nav-item">
                 <span class="nav-icon">💖</span>
                 <span class="nav-text">Благодарности</span>
             </a>
 
-            <!-- НОВОЕ: Сообщить о проблеме -->
             <a href="{% url 'report_problem' %}" class="nav-item" style="color: #e65100;">
                 <span class="nav-icon">🛠</span>
                 <span class="nav-text">Сообщить о проблеме</span>
             </a>
 
-            <a href="#" class="nav-item">
-                <span class="nav-icon">👥</span>
-                <span class="nav-text">Мои друзья</span>
-            </a>
-            <a href="#" class="nav-item">
-                <span class="nav-icon">🏫</span>
-                <span class="nav-text">Мои группы</span>
-                {% if groups_count > 0 %}<span class="badge">{{ groups_count }}</span>{% endif %}
-            </a>
-            <a href="#" class="nav-item">
-                <span class="nav-icon">🐾</span>
-                <span class="nav-text">Мои питомцы</span>
-            </a>
+            <!-- Админка только для админов/модераторов внизу -->
+            {% if user.role == 'admin' or user.role == 'moderator' %}
+            <div style="margin-top: auto; border-top: 1px solid #eee; padding-top: 10px;">
+                <a href="/admin/" class="nav-item" style="color: #c62828;">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Админка</span>
+                </a>
+            </div>
+            {% endif %}
         </nav>
     </aside>
 
@@ -69,7 +69,7 @@
             {% endif %}
             {% if user == profile_user %}
             <div class="photo-actions">
-                <button class="btn btn-secondary btn-sm" onclick="alert('Функция загрузки фото будет добавлена позже')">📷 Изменить фото</button>
+                <a href="{% url 'profile_edit' %}" class="btn btn-secondary btn-sm">📷 Изменить фото</a>
             </div>
             {% endif %}
         </div>
@@ -142,7 +142,6 @@
                     <a href="{% url 'profile_edit' %}" class="btn btn-primary">✏️ Редактировать профиль</a>
                 {% else %}
                     <a href="{% url 'new_message' %}?to={{ profile_user.id }}" class="btn btn-primary">✉️ Написать сообщение</a>
-                    <a href="#" class="btn btn-secondary" onclick="alert('Система друзей будет добавлена позже')">👥 Добавить в друзья</a>
                 {% endif %}
             </div>
         </div>
@@ -174,11 +173,14 @@
     padding: 20px;
 }
 
-/* Левое меню - ВСЕГДА вертикальное */
+/* Левое меню */
 .profile-sidebar {
     position: sticky;
     top: 20px;
     height: fit-content;
+    display: flex;
+    flex-direction: column;
+    min-height: 500px;
 }
 
 .profile-nav {
@@ -188,351 +190,90 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     display: flex;
     flex-direction: column;
+    flex: 1;
 }
 
 .nav-item {
     display: flex;
     align-items: center;
-    padding: 8px 12px;
+    padding: 10px 12px;
     margin: 2px 0;
     border-radius: 8px;
     text-decoration: none;
     color: #333;
     transition: all 0.2s;
-    position: relative;
 }
 
-.nav-item:hover {
-    background: #f0f2f5;
-}
+.nav-item:hover { background: #f0f2f5; }
+.nav-item.active { background: #e3f2fd; color: #1976d2; font-weight: 600; }
+.nav-icon { font-size: 18px; margin-right: 10px; min-width: 22px; text-align: center; }
+.nav-text { flex: 1; white-space: nowrap; font-size: 14px; }
+.badge { background: #1976d2; color: white; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; margin-left: auto; }
+.badge.unread { background: #f44336; }
 
-.nav-item.active {
-    background: #e3f2fd;
-    color: #1976d2;
-    font-weight: 600;
-}
+/* Центральная часть */
+.profile-main { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.profile-photo-section { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; width: 100%; }
+.profile-avatar { width: 250px; height: 250px; object-fit: cover; border-radius: 12px; border: 3px solid #e3f2fd; }
+.profile-avatar-placeholder { width: 250px; height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 48px; font-weight: bold; }
+.photo-actions { margin-top: 15px; }
 
-.nav-icon {
-    font-size: 18px;
-    margin-right: 10px;
-    min-width: 22px;
-    text-align: center;
-}
+/* Питомец */
+.school-pet-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); width: 100%; }
+.school-pet-card h3 { margin: 0 0 15px 0; font-size: 16px; color: #333; }
+.pet-display { display: flex; align-items: center; gap: 15px; }
+.pet-mood-icon { font-size: 48px; }
+.pet-info { flex: 1; }
+.pet-name { font-weight: 600; font-size: 18px; color: #333; }
+.pet-mood { color: #666; font-size: 14px; margin-bottom: 10px; }
+.cleanliness-bar { height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+.cleanliness-fill { height: 100%; background: linear-gradient(90deg, #f44336 0%, #ffeb3b 50%, #4caf50 100%); border-radius: 4px; }
+.cleanliness-text { font-size: 12px; color: #666; margin-top: 5px; }
 
-.nav-text {
-    flex: 1;
-    white-space: nowrap;
-    font-size: 14px;
-}
-
-.badge {
-    background: #1976d2;
-    color: white;
-    padding: 2px 7px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 600;
-    margin-left: auto;
-}
-
-.badge.unread {
-    background: #f44336;
-}
-
-/* Центральная часть с фото */
-.profile-main {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-}
-
-.profile-photo-section {
-    background: white;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    text-align: center;
-    width: 100%;
-}
-
-.profile-avatar {
-    width: 250px;
-    height: 250px;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 3px solid #e3f2fd;
-}
-
-.profile-avatar-placeholder {
-    width: 250px;
-    height: 250px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 48px;
-    font-weight: bold;
-}
-
-.photo-actions {
-    margin-top: 15px;
-}
-
-/* Карточка питомца школы */
-.school-pet-card {
-    background: white;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    width: 100%;
-}
-
-.school-pet-card h3 {
-    margin: 0 0 15px 0;
-    font-size: 16px;
-    color: #333;
-}
-
-.pet-display {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.pet-mood-icon {
-    font-size: 48px;
-}
-
-.pet-info {
-    flex: 1;
-}
-
-.pet-name {
-    font-weight: 600;
-    font-size: 18px;
-    color: #333;
-}
-
-.pet-mood {
-    color: #666;
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-
-.cleanliness-bar {
-    height: 8px;
-    background: #e0e0e0;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.cleanliness-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #f44336 0%, #ffeb3b 50%, #4caf50 100%);
-    border-radius: 4px;
-    transition: width 0.3s;
-}
-
-.cleanliness-text {
-    font-size: 12px;
-    color: #666;
-    margin-top: 5px;
-}
-
-/* Правая часть с информацией */
-.profile-info {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.info-card {
-    background: white;
-    border-radius: 12px;
-    padding: 25px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.profile-name {
-    font-size: 24px;
-    margin: 0 0 20px 0;
-    color: #1a1a1a;
-}
-
-.info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.info-label {
-    font-size: 13px;
-    color: #666;
-    font-weight: 500;
-}
-
-.info-value {
-    font-size: 15px;
-    color: #333;
-}
-
-.role-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 15px;
-    font-size: 13px;
-    font-weight: 600;
-    width: fit-content;
-}
-
+/* Правая часть */
+.profile-info { display: flex; flex-direction: column; gap: 20px; }
+.info-card { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.profile-name { font-size: 24px; margin: 0 0 20px 0; color: #1a1a1a; }
+.info-list { display: flex; flex-direction: column; gap: 15px; }
+.info-item { display: flex; flex-direction: column; gap: 5px; }
+.info-label { font-size: 13px; color: #666; font-weight: 500; }
+.info-value { font-size: 15px; color: #333; }
+.role-badge { display: inline-block; padding: 4px 12px; border-radius: 15px; font-size: 13px; font-weight: 600; width: fit-content; }
 .role-student { background: #e3f2fd; color: #1976d2; }
 .role-parent { background: #f3e5f5; color: #7b1fa2; }
 .role-teacher { background: #e8f5e9; color: #388e3c; }
 .role-moderator { background: #fff3e0; color: #f57c00; }
 .role-admin { background: #ffebee; color: #c62828; }
+.bio-text { line-height: 1.5; }
+.profile-actions { margin-top: 25px; display: flex; gap: 10px; flex-wrap: wrap; }
 
-.bio-text {
-    line-height: 1.5;
-}
+.btn { padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 500; transition: all 0.2s; border: none; cursor: pointer; display: inline-block; font-size: 14px; }
+.btn-primary { background: #1976d2; color: white; }
+.btn-primary:hover { background: #1565c0; }
+.btn-secondary { background: #f0f2f5; color: #333; }
+.btn-secondary:hover { background: #e4e6e9; }
+.btn-sm { padding: 8px 16px; font-size: 13px; }
 
-.profile-actions {
-    margin-top: 25px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
+.groups-preview { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.groups-preview h3 { margin: 0 0 15px 0; font-size: 16px; color: #333; }
+.groups-list { display: flex; flex-direction: column; gap: 8px; }
+.group-item { display: flex; align-items: center; padding: 12px; background: #f8f9fa; border-radius: 8px; text-decoration: none; color: #333; transition: all 0.2s; }
+.group-item:hover { background: #e3f2fd; transform: translateX(5px); }
+.group-icon { margin-right: 12px; font-size: 20px; }
+.group-name { font-weight: 500; }
 
-.btn {
-    padding: 10px 20px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 500;
-    transition: all 0.2s;
-    border: none;
-    cursor: pointer;
-    display: inline-block;
-    font-size: 14px;
-}
-
-.btn-primary {
-    background: #1976d2;
-    color: white;
-}
-
-.btn-primary:hover {
-    background: #1565c0;
-}
-
-.btn-secondary {
-    background: #f0f2f5;
-    color: #333;
-}
-
-.btn-secondary:hover {
-    background: #e4e6e9;
-}
-
-.btn-sm {
-    padding: 8px 16px;
-    font-size: 13px;
-}
-
-/* Группы */
-.groups-preview {
-    background: white;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.groups-preview h3 {
-    margin: 0 0 15px 0;
-    font-size: 16px;
-    color: #333;
-}
-
-.groups-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.group-item {
-    display: flex;
-    align-items: center;
-    padding: 12px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #333;
-    transition: all 0.2s;
-}
-
-.group-item:hover {
-    background: #e3f2fd;
-    transform: translateX(5px);
-}
-
-.group-icon {
-    margin-right: 12px;
-    font-size: 20px;
-}
-
-.group-name {
-    font-weight: 500;
-}
-
-/* Адаптивность - только для планшетов и телефонов */
 @media (max-width: 1024px) {
-    .profile-container {
-        grid-template-columns: 200px 1fr;
-    }
-
-    .profile-main {
-        grid-column: 1 / -1;
-        order: -1;
-    }
-
-    .profile-photo-section {
-        max-width: 300px;
-        margin: 0 auto;
-    }
+    .profile-container { grid-template-columns: 200px 1fr; }
+    .profile-main { grid-column: 1 / -1; order: -1; }
+    .profile-photo-section { max-width: 300px; margin: 0 auto; }
 }
-
 @media (max-width: 768px) {
-    .profile-container {
-        grid-template-columns: 1fr;
-        padding: 10px;
-    }
-
-    .profile-sidebar {
-        position: static;
-    }
-
-    .profile-nav {
-        display: flex;
-        flex-direction: column;
-        padding: 8px;
-    }
-
-    .nav-item {
-        padding: 8px 12px;
-        margin: 2px 0;
-    }
-
-    .profile-avatar, .profile-avatar-placeholder {
-        width: 200px;
-        height: 200px;
-    }
+    .profile-container { grid-template-columns: 1fr; padding: 10px; }
+    .profile-sidebar { position: static; min-height: auto; }
+    .profile-nav { flex-direction: row; overflow-x: auto; }
+    .nav-item { flex-direction: column; min-width: 80px; text-align: center; }
+    .nav-icon { margin-right: 0; margin-bottom: 5px; }
+    .nav-text { font-size: 11px; }
 }
 </style>
 {% endblock %}

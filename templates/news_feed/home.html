@@ -1,29 +1,137 @@
-{% extends "base.html" %}
-
-{% block title %}Главная - Наша Девятка{% endblock %}
+{% extends 'base.html' %}
 
 {% block content %}
-    <h2>📢 Школьная лента новостей</h2>
+<div class="dashboard-grid">
 
-    {% if news_list %}
-        {% for news in news_list %}
-            <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                {% if news.image %}
-                    <img src="{{ news.image.url }}" alt="{{ news.title }}"
-                         style="width:100%; max-height:400px; object-fit:cover; border-radius:4px; margin-bottom:15px;">
-                {% endif %}
-                <h3 style="margin-top: 0;">{{ news.title }}</h3>
-                <div style="color: #666; font-size: 0.9em; margin-bottom: 10px;">
-                    📅 {{ news.created_at|date:"d.m.Y H:i" }} |
-                    🏷️ {{ news.get_category_display }} |
-                    👤 {{ news.author.username }}
+    <!-- Левая колонка: Виджеты -->
+    <aside class="widgets-col">
+        <!-- Питомец -->
+        <div class="widget-card pet-widget">
+            <h3>🐾 Питомец школы</h3>
+            <div class="pet-status">
+                <span class="mood">{% if pet_state.mood == 'happy' %}😊{% else %}😐{% endif %}</span>
+                <div class="stats">
+                    <div>Чистота: {{ pet_state.cleanliness_level }}%</div>
+                    <div class="progress-bar"><div style="width: {{ pet_state.cleanliness_level }}%"></div></div>
                 </div>
-                <p>{{ news.content|linebreaksbr }}</p>
             </div>
-        {% endfor %}
-    {% else %}
-        <div style="text-align: center; padding: 40px; color: #888;">
-            Новостей пока нет. Следите за обновлениями!
         </div>
-    {% endif %}
+
+        <!-- Рейтинг чистоты (п. 6.1) -->
+        <div class="widget-card rating-widget">
+            <h3>🏆 Рейтинг чистоты</h3>
+            <ul class="rating-list">
+                {% for item in top_clean_classes %}
+                <li>
+                    <span class="rank">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}</span>
+                    <span class="class-name">{{ item.community.name }}</span>
+                    <span class="score">{{ item.score }}</span>
+                </li>
+                {% empty %}
+                <li>Нет данных</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Квест (п. 6.2) -->
+        <div class="widget-card quest-widget">
+            <h3>🌈 Квест: Собери радугу</h3>
+            <p>Найди QR-коды в школе!</p>
+            <form method="post" action="{% url 'scan_quest' %}" class="quest-form">
+                {% csrf_token %}
+                <input type="text" name="code" placeholder="Код с метки" class="form-input" required>
+                <button type="submit" class="btn btn-small">Активировать</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Центральная колонка: Лента новостей (п. 3.1) -->
+    <main class="feed-col">
+        <h2>📢 Лента событий</h2>
+        {% for news in news_list %}
+        <article class="news-card">
+            <div class="news-header">
+                <span class="category-badge cat-{{ news.category }}">{{ news.get_category_display }}</span>
+                <span class="date">{{ news.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+            <h3>{{ news.title }}</h3>
+            {% if news.image %}
+                <img src="{{ news.image.url }}" class="news-img" alt="News">
+            {% endif %}
+            <p>{{ news.content|linebreaksbr }}</p>
+            <div class="news-footer">
+                <small>Автор: {{ news.author.get_full_name|default:"Администрация" }}</small>
+            </div>
+        </article>
+        {% empty %}
+        <div class="empty-feed">Новости пока не опубликованы.</div>
+        {% endfor %}
+    </main>
+
+    <!-- Правая колонка: Быстро ссылки / История -->
+    <aside class="sidebar-col">
+        <div class="widget-card">
+            <h3>🏛 Было → Стало</h3>
+            {% for photo in recent_photos %}
+            <div class="history-mini">
+                <strong>{{ photo.location }}</strong>
+                <div class="history-links">
+                    <a href="{{ photo.photo_before.url }}" target="_blank">До</a> |
+                    <a href="{{ photo.photo_after.url }}" target="_blank">После</a>
+                </div>
+            </div>
+            {% empty %}
+            <small>Фотографии загружаются...</small>
+            {% endfor %}
+            <a href="{% url 'history' %}" class="link-more">Смотреть все фото</a>
+        </div>
+
+        <div class="widget-card">
+            <h3>🛠 Сообщить о проблеме</h3>
+            <p>Грязно или сломано?</p>
+            <a href="{% url 'report_problem' %}" class="btn btn-warning btn-block">Написать завхозу</a>
+        </div>
+    </aside>
+
+</div>
+
+<style>
+.dashboard-grid { display: grid; grid-template-columns: 280px 1fr 250px; gap: 20px; max-width: 1200px; margin: 0 auto; }
+.widgets-col, .sidebar-col { display: flex; flex-direction: column; gap: 20px; }
+.widget-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.widget-card h3 { margin-top: 0; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+
+/* Лента */
+.news-card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.news-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
+.category-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; color: white; }
+.cat-announcement { background: #2196f3; }
+.cat-canteen { background: #ff9800; }
+.cat-event { background: #e91e63; }
+.cat-council { background: #4caf50; }
+.news-img { width: 100%; border-radius: 8px; margin: 10px 0; max-height: 300px; object-fit: cover; }
+
+/* Виджеты */
+.rating-list { list-style: none; padding: 0; }
+.rating-list li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f9f9f9; }
+.rank { margin-right: 5px; }
+.score { font-weight: bold; color: #4caf50; }
+
+.quest-form { display: flex; gap: 5px; }
+.quest-form input { flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+.btn-small { padding: 8px 12px; background: #673ab7; color: white; border: none; border-radius: 4px; cursor: pointer; }
+
+.history-mini { margin-bottom: 10px; font-size: 14px; }
+.link-more { display: block; text-align: center; margin-top: 10px; font-size: 13px; color: #1976d2; }
+
+.btn-warning { background: #ff9800; color: white; text-decoration: none; padding: 10px; border-radius: 6px; display: block; text-align: center; font-weight: bold; }
+.btn-block { width: 100%; box-sizing: border-box; }
+
+@media (max-width: 900px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .widgets-col { order: 2; }
+    .feed-col { order: 1; }
+    .sidebar-col { order: 3; }
+}
+</style>
 {% endblock %}

@@ -9,7 +9,7 @@ from django.urls import reverse_lazy
 from .forms import RegisterForm, LoginForm, ProfileEditForm
 from .services import RegistrationService
 from .models import CustomUser
-
+from django.conf import settings
 
 class RegisterView(View):
     """Представление регистрации."""
@@ -138,3 +138,39 @@ class ProfileEditView(LoginRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, 'Профиль успешно обновлён!')
         return super().form_valid(form)
+
+
+class LoginView(View):
+    """Страница входа."""
+    template_name = 'accounts/login.html'
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            return redirect('my_profile')
+        form = LoginForm()
+        return render(request, self.template_name, {'form': form})
+
+    def post(self, request):
+        # Передаем request в форму - это ВАЖНО для AuthenticationForm
+        form = LoginForm(request, data=request.POST)
+
+        if form.is_valid():
+            username = form.cleaned_data.get('username')
+            password = form.cleaned_data.get('password')
+
+            # Аутентификация
+            user = authenticate(request, username=username, password=password)
+
+            if user is not None:
+                auth_login(request, user)
+                print(f"Успешный вход пользователя: {username}")  # Для отладки в консоли
+                return redirect('my_profile')
+            else:
+                # Если authenticate вернул None
+                messages.error(request, 'Неверный логин или пароль (authenticate failed).')
+        else:
+            # Если форма не валидна (например, пустые поля)
+            print("Форма не валидна:", form.errors)  # Выведет ошибку в консоль сервера
+            messages.error(request, 'Ошибка в данных формы.')
+
+        return render(request, self.template_name, {'form': form})

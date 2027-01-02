@@ -1,3 +1,6 @@
 from django.contrib import admin
+from .models import ClassCleanlinessRating, QuestCode, UserQuestProgress
 
-# Register your models here.
+admin.site.register(ClassCleanlinessRating)
+admin.site.register(QuestCode)
+admin.site.register(UserQuestProgress)

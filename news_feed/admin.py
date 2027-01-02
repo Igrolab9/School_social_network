@@ -1,7 +1,5 @@
 from django.contrib import admin
-from .models import NewsPost
+from .models import NewsPost, BeforeAfterPhoto
 
-@admin.register(NewsPost)
-class NewsPostAdmin(admin.ModelAdmin):
-    list_display = ('title', 'category', 'author', 'is_pinned', 'created_at')
-    list_filter = ('category', 'is_pinned')
+admin.site.register(NewsPost)
+admin.site.register(BeforeAfterPhoto)
