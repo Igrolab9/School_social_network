@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'content_moderation.apps.ContentModerationConfig',
     'pet_system.apps.PetSystemConfig',
     'news_feed.apps.NewsFeedConfig',
+    'achievements',  # Добавь эту строку
 ]
 
 MIDDLEWARE = [

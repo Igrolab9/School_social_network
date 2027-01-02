@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Стена благодарностей{% endblock %}
+{% block content %}
+<div class="container-narrow">
+    <div class="page-header">
+        <h1>💖 Стена благодарностей</h1>
+        <a href="{% url 'add_gratitude' %}" class="btn btn-primary">+ Поблагодарить</a>
+    </div>
+
+    <div class="gratitude-wall">
+        {% for g in gratitudes %}
+        <div class="gratitude-card">
+            <div class="g-header">
+                <strong>{{ g.from_user.get_full_name }}</strong> ➔ <strong>{{ g.to_user.get_full_name }}</strong>
+            </div>
+            <p>"{{ g.message }}"</p>
+            <small>{{ g.created_at|date:"d.m.Y H:i" }}</small>
+        </div>
+        {% empty %}
+        <p>Пока никто никого не поблагодарил. Будьте первым!</p>
+        {% endfor %}
+    </div>
+</div>
+<style>
+.container-narrow { max-width: 800px; margin: 0 auto; padding: 20px; }
+.page-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+.gratitude-wall { display: flex; flex-direction: column; gap: 15px; }
+.gratitude-card { background: white; padding: 20px; border-radius: 12px; border-left: 5px solid #e91e63; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.g-header { margin-bottom: 10px; color: #333; }
+</style>
+{% endblock %}

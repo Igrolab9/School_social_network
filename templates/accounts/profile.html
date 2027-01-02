@@ -1,0 +1,538 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} - Наша Девятка{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- Левое меню -->
+    <aside class="profile-sidebar">
+        <nav class="profile-nav">
+            <a href="{% url 'my_profile' %}" class="nav-item active">
+                <span class="nav-icon">👤</span>
+                <span class="nav-text">Моя страница</span>
+            </a>
+            <a href="#" class="nav-item">
+                <span class="nav-icon">📰</span>
+                <span class="nav-text">Мои новости</span>
+            </a>
+            <a href="{% url 'inbox' %}" class="nav-item">
+                <span class="nav-icon">✉️</span>
+                <span class="nav-text">Мои сообщения</span>
+                {% if unread_messages > 0 %}<span class="badge unread">{{ unread_messages }}</span>{% endif %}
+            </a>
+
+            <!-- НОВОЕ: Достижения -->
+            <a href="{% url 'my_achievements' %}" class="nav-item">
+                <span class="nav-icon">🏆</span>
+                <span class="nav-text">Достижения</span>
+                {% if achievements_count > 0 %}<span class="badge">{{ achievements_count }}</span>{% endif %}
+            </a>
+
+            <!-- НОВОЕ: Благодарности -->
+            <a href="{% url 'gratitude_wall' %}" class="nav-item">
+                <span class="nav-icon">💖</span>
+                <span class="nav-text">Благодарности</span>
+            </a>
+
+            <!-- НОВОЕ: Сообщить о проблеме -->
+            <a href="{% url 'report_problem' %}" class="nav-item" style="color: #e65100;">
+                <span class="nav-icon">🛠</span>
+                <span class="nav-text">Сообщить о проблеме</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <span class="nav-icon">👥</span>
+                <span class="nav-text">Мои друзья</span>
+            </a>
+            <a href="#" class="nav-item">
+                <span class="nav-icon">🏫</span>
+                <span class="nav-text">Мои группы</span>
+                {% if groups_count > 0 %}<span class="badge">{{ groups_count }}</span>{% endif %}
+            </a>
+            <a href="#" class="nav-item">
+                <span class="nav-icon">🐾</span>
+                <span class="nav-text">Мои питомцы</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Центральная часть с фото -->
+    <main class="profile-main">
+        <div class="profile-photo-section">
+            {% if profile_user.avatar %}
+                <img src="{{ profile_user.avatar.url }}" alt="Аватар" class="profile-avatar">
+            {% else %}
+                <div class="profile-avatar-placeholder">
+                    <span>{{ profile_user.first_name|first|upper }}{{ profile_user.last_name|first|upper }}</span>
+                </div>
+            {% endif %}
+            {% if user == profile_user %}
+            <div class="photo-actions">
+                <button class="btn btn-secondary btn-sm" onclick="alert('Функция загрузки фото будет добавлена позже')">📷 Изменить фото</button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Питомец школы -->
+        {% if school_pet %}
+        <div class="school-pet-card">
+            <h3>🐾 Питомец школы</h3>
+            <div class="pet-display">
+                <div class="pet-mood-icon">
+                    {% if school_pet.mood == 'happy' %}😊
+                    {% elif school_pet.mood == 'neutral' %}😐
+                    {% elif school_pet.mood == 'sad' %}😢
+                    {% elif school_pet.mood == 'sick' %}🤒
+                    {% endif %}
+                </div>
+                <div class="pet-info">
+                    <div class="pet-name">{{ school_pet.name }}</div>
+                    <div class="pet-mood">{{ school_pet.get_mood_display }}</div>
+                    <div class="cleanliness-bar">
+                        <div class="cleanliness-fill" style="width: {{ school_pet.cleanliness_level }}%"></div>
+                    </div>
+                    <div class="cleanliness-text">Чистота: {{ school_pet.cleanliness_level }}%</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- Правая часть с информацией -->
+    <section class="profile-info">
+        <div class="info-card">
+            <h2 class="profile-name">{{ profile_data.full_name }}</h2>
+
+            <div class="info-list">
+                {% if profile_data.first_name or profile_data.last_name %}
+                <div class="info-item">
+                    <span class="info-label">Имя:</span>
+                    <span class="info-value">{{ profile_data.first_name }} {{ profile_data.last_name }}</span>
+                </div>
+                {% endif %}
+
+                {% if profile_data.date_of_birth %}
+                <div class="info-item">
+                    <span class="info-label">Дата рождения:</span>
+                    <span class="info-value">{{ profile_data.date_of_birth|date:"d.m.Y" }}</span>
+                </div>
+                {% endif %}
+
+                <div class="info-item">
+                    <span class="info-label">Роль:</span>
+                    <span class="info-value role-badge role-{{ profile_data.role_code }}">{{ profile_data.role }}</span>
+                </div>
+
+                {% if profile_data.bio %}
+                <div class="info-item">
+                    <span class="info-label">Обо мне:</span>
+                    <span class="info-value bio-text">{{ profile_data.bio }}</span>
+                </div>
+                {% endif %}
+
+                <div class="info-item">
+                    <span class="info-label">В сети с:</span>
+                    <span class="info-value">{{ profile_data.created_at|date:"d.m.Y" }}</span>
+                </div>
+            </div>
+
+            <div class="profile-actions">
+                {% if user == profile_user %}
+                    <a href="{% url 'profile_edit' %}" class="btn btn-primary">✏️ Редактировать профиль</a>
+                {% else %}
+                    <a href="{% url 'new_message' %}?to={{ profile_user.id }}" class="btn btn-primary">✉️ Написать сообщение</a>
+                    <a href="#" class="btn btn-secondary" onclick="alert('Система друзей будет добавлена позже')">👥 Добавить в друзья</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Группы пользователя -->
+        {% if my_groups %}
+        <div class="groups-preview">
+            <h3>🏫 Мои группы</h3>
+            <div class="groups-list">
+                {% for group in my_groups %}
+                <a href="{% url 'community_detail' group.pk %}" class="group-item">
+                    <span class="group-icon">📚</span>
+                    <span class="group-name">{{ group.name }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<style>
+.profile-container {
+    display: grid;
+    grid-template-columns: 250px 300px 1fr;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Левое меню - ВСЕГДА вертикальное */
+.profile-sidebar {
+    position: sticky;
+    top: 20px;
+    height: fit-content;
+}
+
+.profile-nav {
+    background: white;
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    margin: 2px 0;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.nav-item:hover {
+    background: #f0f2f5;
+}
+
+.nav-item.active {
+    background: #e3f2fd;
+    color: #1976d2;
+    font-weight: 600;
+}
+
+.nav-icon {
+    font-size: 18px;
+    margin-right: 10px;
+    min-width: 22px;
+    text-align: center;
+}
+
+.nav-text {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.badge {
+    background: #1976d2;
+    color: white;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: auto;
+}
+
+.badge.unread {
+    background: #f44336;
+}
+
+/* Центральная часть с фото */
+.profile-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.profile-photo-section {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    text-align: center;
+    width: 100%;
+}
+
+.profile-avatar {
+    width: 250px;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 3px solid #e3f2fd;
+}
+
+.profile-avatar-placeholder {
+    width: 250px;
+    height: 250px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 48px;
+    font-weight: bold;
+}
+
+.photo-actions {
+    margin-top: 15px;
+}
+
+/* Карточка питомца школы */
+.school-pet-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    width: 100%;
+}
+
+.school-pet-card h3 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #333;
+}
+
+.pet-display {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.pet-mood-icon {
+    font-size: 48px;
+}
+
+.pet-info {
+    flex: 1;
+}
+
+.pet-name {
+    font-weight: 600;
+    font-size: 18px;
+    color: #333;
+}
+
+.pet-mood {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.cleanliness-bar {
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.cleanliness-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f44336 0%, #ffeb3b 50%, #4caf50 100%);
+    border-radius: 4px;
+    transition: width 0.3s;
+}
+
+.cleanliness-text {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+}
+
+/* Правая часть с информацией */
+.profile-info {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.info-card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.profile-name {
+    font-size: 24px;
+    margin: 0 0 20px 0;
+    color: #1a1a1a;
+}
+
+.info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.info-label {
+    font-size: 13px;
+    color: #666;
+    font-weight: 500;
+}
+
+.info-value {
+    font-size: 15px;
+    color: #333;
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 13px;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.role-student { background: #e3f2fd; color: #1976d2; }
+.role-parent { background: #f3e5f5; color: #7b1fa2; }
+.role-teacher { background: #e8f5e9; color: #388e3c; }
+.role-moderator { background: #fff3e0; color: #f57c00; }
+.role-admin { background: #ffebee; color: #c62828; }
+
+.bio-text {
+    line-height: 1.5;
+}
+
+.profile-actions {
+    margin-top: 25px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+    display: inline-block;
+    font-size: 14px;
+}
+
+.btn-primary {
+    background: #1976d2;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #1565c0;
+}
+
+.btn-secondary {
+    background: #f0f2f5;
+    color: #333;
+}
+
+.btn-secondary:hover {
+    background: #e4e6e9;
+}
+
+.btn-sm {
+    padding: 8px 16px;
+    font-size: 13px;
+}
+
+/* Группы */
+.groups-preview {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.groups-preview h3 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #333;
+}
+
+.groups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.group-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.2s;
+}
+
+.group-item:hover {
+    background: #e3f2fd;
+    transform: translateX(5px);
+}
+
+.group-icon {
+    margin-right: 12px;
+    font-size: 20px;
+}
+
+.group-name {
+    font-weight: 500;
+}
+
+/* Адаптивность - только для планшетов и телефонов */
+@media (max-width: 1024px) {
+    .profile-container {
+        grid-template-columns: 200px 1fr;
+    }
+
+    .profile-main {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+
+    .profile-photo-section {
+        max-width: 300px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .profile-container {
+        grid-template-columns: 1fr;
+        padding: 10px;
+    }
+
+    .profile-sidebar {
+        position: static;
+    }
+
+    .profile-nav {
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+    }
+
+    .nav-item {
+        padding: 8px 12px;
+        margin: 2px 0;
+    }
+
+    .profile-avatar, .profile-avatar-placeholder {
+        width: 200px;
+        height: 200px;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Сообщить о проблеме{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <h1>🛠 Сообщить о проблеме</h1>
+        <p class="subtitle">Сломано, грязно, засор? Напишите нам, и мы исправим.</p>
+
+        <form method="post" enctype="multipart/form-data" class="custom-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="{{ form.problem_type.id_for_label }}">{{ form.problem_type.label }}</label>
+                {{ form.problem_type }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+                {{ form.location }}
+                <small class="hint">Например: Кабинет 305, Туалет на 2 этаже, Столовая</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+                {{ form.photo }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-warning">📤 Отправить заявку</button>
+                <a href="{% url 'my_profile' %}" class="btn btn-secondary">Назад</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 600px; margin: 30px auto; padding: 0 15px; }
+.form-card { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.form-card h1 { margin: 0 0 10px 0; color: #333; }
+.subtitle { color: #666; margin-bottom: 25px; }
+.custom-form { display: flex; flex-direction: column; gap: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-group label { font-weight: 600; color: #444; font-size: 14px; }
+.form-input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; width: 100%; box-sizing: border-box; }
+.form-input:focus { border-color: #ff9800; outline: none; }
+.hint { font-size: 12px; color: #888; }
+.form-actions { display: flex; gap: 10px; margin-top: 10px; }
+.btn { padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; border: none; cursor: pointer; font-size: 15px; }
+.btn-warning { background: #ff9800; color: white; flex: 1; }
+.btn-warning:hover { background: #f57c00; }
+.btn-secondary { background: #f0f2f5; color: #333; }
+</style>
+{% endblock %}

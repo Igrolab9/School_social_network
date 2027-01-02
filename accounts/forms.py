@@ -1,46 +1,84 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from .models import CustomUser
 
 
 class RegisterForm(forms.Form):
     """Форма регистрации по инвайт-коду."""
-
     username = forms.CharField(
-        label='Логин (ФамилияИмя)',
         max_length=150,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ИвановИван'})
+        label='Логин',
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Придумайте логин'})
     )
     password = forms.CharField(
         label='Пароль',
-        widget=forms.PasswordInput(attrs={'class': 'form-control'})
-    )
-    password_confirm = forms.CharField(
-        label='Подтверждение пароля',
-        widget=forms.PasswordInput(attrs={'class': 'form-control'})
+        widget=forms.PasswordInput(attrs={'class': 'form-input', 'placeholder': 'Придумайте пароль'})
     )
     invite_code = forms.CharField(
-        label='Инвайт-код класса',
         max_length=32,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Введите код от классного руководителя'})
+        label='Код приглашения',
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Введите код от классного руководителя'})
     )
 
-    def clean(self):
-        cleaned_data = super().clean()
-        password = cleaned_data.get("password")
-        password_confirm = cleaned_data.get("password_confirm")
 
-        if password and password_confirm and password != password_confirm:
-            raise forms.ValidationError("Пароли не совпадают!")
-
-        return cleaned_data
-
-class LoginForm(forms.Form):
-    """Форма входа в систему."""
+class LoginForm(AuthenticationForm):
+    """Форма входа."""
     username = forms.CharField(
         label='Логин',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ваш логин'})
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Ваш логин'})
     )
     password = forms.CharField(
         label='Пароль',
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Ваш пароль'})
+        widget=forms.PasswordInput(attrs={'class': 'form-input', 'placeholder': 'Ваш пароль'})
     )
+
+
+class ProfileEditForm(forms.ModelForm):
+    """Форма редактирования профиля."""
+
+    class Meta:
+        model = CustomUser
+        fields = ['first_name', 'last_name', 'date_of_birth', 'bio', 'avatar']
+        widgets = {
+            'first_name': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'Имя'
+            }),
+            'last_name': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'Фамилия'
+            }),
+            'date_of_birth': forms.DateInput(attrs={
+                'class': 'form-input',
+                'type': 'date'
+            }),
+            'bio': forms.Textarea(attrs={
+                'class': 'form-input',
+                'rows': 4,
+                'placeholder': 'Расскажите о себе (максимум 500 символов)'
+            }),
+            'avatar': forms.FileInput(attrs={
+                'class': 'form-input',
+                'accept': 'image/*'
+            }),
+        }
+        labels = {
+            'first_name': 'Имя',
+            'last_name': 'Фамилия',
+            'date_of_birth': 'Дата рождения',
+            'bio': 'О себе',
+            'avatar': 'Фото профиля',
+        }
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        if avatar:
+            # Ограничение размера 5MB (пункт 4.2 документа)
+            if avatar.size > 5 * 1024 * 1024:
+                raise forms.ValidationError('Размер изображения не должен превышать 5 МБ')
+
+            # Проверка типа файла
+            if not avatar.content_type.startswith('image/'):
+                raise forms.ValidationError('Загружать можно только изображения')
+
+        return avatar
